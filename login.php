@@ -3,6 +3,7 @@
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
+require_once __DIR__ . '/includes/captcha.php';
 
 if (is_logged_in()) redirect(SITE_URL . '/dashboard.php');
 $err = '';
@@ -14,11 +15,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = 'Too many attempts. Please try again in a few minutes.';
     } elseif (!honeypot_ok()) {
         $err = 'Spam detected.';
+    } elseif (!kt_captcha_verify('login')) {
+        $err = kt_captcha_error();
     } else {
-        $user = attempt_login($_POST['email'] ?? '', $_POST['password'] ?? '');
-        if ($user) redirect(str_starts_with($next, '/') ? SITE_URL . $next : SITE_URL . '/dashboard.php');
-        $err = 'Incorrect email or password.';
+        $mail = strtolower(trim((string) ($_POST['email'] ?? '')));
+        // Per-account lock: 10 wrong passwords in 15 minutes (from any IP) pauses this account's logins.
+        if (rate_hits('login_fail', $mail) >= 10) {
+            $err = 'Too many wrong passwords for this account. Please wait 15 minutes or reset your password.';
+        } else {
+            $user = attempt_login($mail, $_POST['password'] ?? '');
+            if ($user) { rate_clear('login_fail', $mail); redirect(kt_safe_next($next)); }
+            rate_limit('login_fail', 10, 900, $mail);
+            $err = 'Incorrect email or password.';
+        }
     }
+}
+/** Only local paths ("/dashboard.php"), never "//evil.com" or "/\\evil.com" (open redirect). */
+function kt_safe_next(string $next): string {
+    return (preg_match('#^/(?![/\\\\])[^\s]*$#', $next) ? SITE_URL . $next : SITE_URL . '/dashboard.php');
 }
 function csrf_verify_page() { kt_session_start(); if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); } }
 
@@ -33,9 +47,10 @@ require __DIR__ . '/includes/header.php';
     <form method="post" class="space-y-4">
       <?= csrf_field() ?>
       <input type="hidden" name="next" value="<?= e($next) ?>">
-      <div><label class="kt-label"><?= t('email') ?></label><input type="email" name="email" class="kt-input" required></div>
+      <div><label class="kt-label"><?= t('email') ?></label><input type="email" name="email" class="kt-input" required value="<?= e((string) ($_POST['email'] ?? '')) ?>" autocomplete="username"></div>
       <div><label class="kt-label"><?= t('password') ?></label><input type="password" name="password" class="kt-input" required></div>
       <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
+      <?= kt_captcha_html('login') ?>
       <button class="btn btn-primary w-full justify-center"><?= t('login') ?></button>
     </form>
     <div class="flex justify-between mt-4 text-sm">

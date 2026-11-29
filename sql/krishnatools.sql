@@ -114,6 +114,13 @@ CREATE TABLE IF NOT EXISTS `{{PREFIX}}guest_limits` (
   UNIQUE KEY `ip_tool_day` (`ip`,`tool_id`,`day`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `{{PREFIX}}rate_limits` (
+  `k` VARCHAR(190) NOT NULL PRIMARY KEY,
+  `hits` INT UNSIGNED NOT NULL DEFAULT 0,
+  `reset_at` INT UNSIGNED NOT NULL,
+  KEY `reset_at` (`reset_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS `{{PREFIX}}favourites` (
   `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   `user_id` INT UNSIGNED NOT NULL,

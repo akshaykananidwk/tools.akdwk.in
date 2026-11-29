@@ -73,6 +73,8 @@ curl_setopt_array($ch, [
     CURLOPT_TIMEOUT        => 20,
     CURLOPT_CONNECTTIMEOUT => 10,
     CURLOPT_FOLLOWLOCATION => false,        // never auto-follow (SSRF safety)
+    // Connect only to the address we just checked, so DNS cannot switch to a private IP in between (rebinding).
+    CURLOPT_RESOLVE        => filter_var($host, FILTER_VALIDATE_IP) ? [] : [$host . ':' . $port . ':' . (str_contains(array_values($ips)[0], ':') ? '[' . array_values($ips)[0] . ']' : array_values($ips)[0])],
     CURLOPT_SSL_VERIFYPEER => true,
     CURLOPT_PROTOCOLS      => defined('CURLPROTO_HTTP') ? (CURLPROTO_HTTP | CURLPROTO_HTTPS) : 0,
     CURLOPT_USERAGENT      => 'KrishnaTools-APITester/1.0',

@@ -14,5 +14,6 @@
 Thumbs.db
 *.swp
 /uploads/backups/*
+!/uploads/backups/.htaccess
 /uploads/cron/*
 logs/seo_report.json

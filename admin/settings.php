@@ -12,7 +12,7 @@ require_once __DIR__ . '/layout.php';
 $textKeys = [
     'site_name', 'site_url', 'shop_name', 'shop_address', 'shop_phone', 'shop_whatsapp',
     'gstin', 'wa_base_url', 'wa_api_key', 'wa_session_id', 'wa_sender', 'wa_inbound_url',
-    'rzp_webhook_secret', 'ga_id', 'gsc_verify', 'shop_email', 'shop_hours',
+    'rzp_webhook_secret', 'ga_id', 'gsc_verify', 'shop_email', 'shop_hours', 'turnstile_site',
 ];
 $boolKeys = ['wa_ivr_enabled', 'maintenance_mode'];
 
@@ -26,6 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($textKeys as $k) {
                 if (array_key_exists($k, $_POST)) set_setting($k, trim((string) $_POST[$k]));
             }
+            // Turnstile secret: write-only (never printed back into the page); empty keeps the saved one.
+            if (trim((string) ($_POST['turnstile_secret'] ?? '')) !== '') set_setting('turnstile_secret', trim((string) $_POST['turnstile_secret']));
+            if (!empty($_POST['turnstile_clear'])) { set_setting('turnstile_site', ''); set_setting('turnstile_secret', ''); }
             foreach ($boolKeys as $k) {
                 set_setting($k, isset($_POST[$k]) ? '1' : '0');
             }
@@ -105,6 +108,16 @@ admin_head('Settings');
       <div><label class="kt-label text-xs">Site URL</label><input name="site_url" class="kt-input !py-1.5" value="<?= e(sv('site_url', defined('SITE_URL') ? SITE_URL : '')) ?>"></div>
       <div><label class="kt-label text-xs">Google Analytics ID</label><input name="ga_id" class="kt-input !py-1.5" value="<?= e(sv('ga_id')) ?>" placeholder="G-XXXXXXX"></div>
       <div><label class="kt-label text-xs">Search Console verification code (content of the google-site-verification meta tag)</label><input name="gsc_verify" class="kt-input !py-1.5" value="<?= e(sv('gsc_verify')) ?>" placeholder="abc123…"></div>
+      <div class="md:col-span-2 p-3 rounded-lg border" style="border-color:var(--border)">
+        <div class="font-semibold text-sm mb-1">Captcha on login, registration, forgot password / OTP and contact forms</div>
+        <p class="text-xs opacity-70 mb-2">Without keys the site uses its own image captcha (works now). For Cloudflare Turnstile (easier for people, harder for bots), create a free widget for tools.akdwk.in at dash.cloudflare.com → Turnstile and paste both keys. Staff login never shows a captcha.
+          Now active: <b><?= setting('turnstile_site', '') !== '' && setting('turnstile_secret', '') !== '' ? 'Cloudflare Turnstile' : 'built-in image captcha' ?></b>.</p>
+        <div class="grid md:grid-cols-2 gap-2">
+          <div><label class="kt-label text-xs">Turnstile site key</label><input name="turnstile_site" class="kt-input !py-1.5" value="<?= e(sv('turnstile_site')) ?>" placeholder="0x4AAAA…"></div>
+          <div><label class="kt-label text-xs">Turnstile secret key <?= setting('turnstile_secret', '') !== '' ? '(saved — leave empty to keep)' : '' ?></label><input type="password" name="turnstile_secret" class="kt-input !py-1.5" value="" autocomplete="new-password" placeholder="<?= setting('turnstile_secret', '') !== '' ? '••••••••' : '0x4AAAA…' ?>"></div>
+        </div>
+        <label class="text-xs mt-2 inline-flex items-center gap-1"><input type="checkbox" name="turnstile_clear" value="1"> Remove both Turnstile keys (go back to the image captcha)</label>
+      </div>
       <div><label class="kt-label text-xs">Shop email (About / Contact pages)</label><input name="shop_email" class="kt-input !py-1.5" value="<?= e(sv('shop_email')) ?>" placeholder="name@example.com"></div>
       <div><label class="kt-label text-xs">Shop hours (About / Contact pages)</label><input name="shop_hours" class="kt-input !py-1.5" value="<?= e(sv('shop_hours')) ?>" placeholder="Mon–Sat 9:30 am – 8:30 pm"></div>
       <div>

@@ -30,6 +30,8 @@ function kt_session_start(): void {
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
+    @ini_set('session.use_strict_mode', '1');      // never accept a session id the server did not create
+    @ini_set('session.use_only_cookies', '1');
     session_start();
 }
 
@@ -139,13 +141,20 @@ function redirect(string $url): void {
 
 /* ── Client info ─────────────────────────────────────────── */
 function client_ip(): string {
-    foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR'] as $k) {
-        if (!empty($_SERVER[$k])) {
-            $ip = trim(explode(',', $_SERVER[$k])[0]);
-            if (filter_var($ip, FILTER_VALIDATE_IP)) return $ip;
+    // Only trust forwarding headers when the request really comes from a proxy we sit behind
+    // (a private / loopback address, or Cloudflare when setting trust_cloudflare = 1).
+    // Otherwise anyone could send a fake X-Forwarded-For and dodge every per-IP limit.
+    static $ip = null;
+    if ($ip !== null) return $ip;
+    $remote = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    $fromProxy = filter_var($remote, FILTER_VALIDATE_IP) && !filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+    if (!$fromProxy && function_exists('setting') && setting('trust_cloudflare', '') === '1' && !empty($_SERVER['HTTP_CF_CONNECTING_IP'])) $fromProxy = true;
+    if ($fromProxy) {
+        foreach (['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP'] as $k) {
+            if (!empty($_SERVER[$k])) { $c = trim(explode(',', $_SERVER[$k])[0]); if (filter_var($c, FILTER_VALIDATE_IP)) return $ip = $c; }
         }
     }
-    return '0.0.0.0';
+    return $ip = (filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '0.0.0.0');
 }
 
 /* ── Logging ─────────────────────────────────────────────── */

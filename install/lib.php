@@ -192,10 +192,16 @@ Options -Indexes
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-XSS-Protection "1; mode=block"
+  # HTTPS only for a year (sent only over HTTPS), no camera/mic/location except for our own tools.
+  Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on' || %{HTTP:X-Forwarded-Proto} == 'https'"
+  Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=(self), payment=(self \"https://api.razorpay.com\"), usb=(), browsing-topics=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header always unset X-Powered-By
+  Header unset X-Powered-By
 </IfModule>
 
 # Protect sensitive files
-<FilesMatch "^(config\.php|\.env|.*\.log|.*\.sql)$">
+<FilesMatch "^(config\.php|config\.sample\.php|install\.lock|\.env|.*\.log|.*\.sql|.*\.sql\.gz|.*\.bak|.*\.swp|.*~|composer\.(json|lock)|package(-lock)?\.json)$">
   Require all denied
 </FilesMatch>
 

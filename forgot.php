@@ -4,11 +4,11 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/whatsapp.php';
+require_once __DIR__ . '/includes/captcha.php';
 
 if (is_logged_in()) redirect(SITE_URL . '/dashboard.php');
 
 kt_session_start();
-$en  = current_lang() === 'en';
 $err = '';
 $msg = '';
 $step = 1;                       // 1 = enter email, 2 = enter OTP + new password
@@ -23,18 +23,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'request') {
         // Step 1 — look up the user and generate an OTP.
         if (!rate_limit('forgot', 4, 600)) {
-            $err = $en ? 'Too many attempts. Try again later.' : 'ઘણા પ્રયત્નો. થોડી વાર પછી પ્રયત્ન કરો.';
+            $err = 'Too many attempts. Try again later.';
         } elseif (!honeypot_ok()) {
             $err = 'Spam detected.';
+        } elseif (!kt_captcha_verify('forgot')) {
+            $err = kt_captcha_error();
         } else {
             $email = strtolower(trim($_POST['email'] ?? ''));
             $user = one("SELECT * FROM " . tbl('users') . " WHERE email = :e", [':e' => $email]);
+            // At most 3 OTPs per account per hour, so nobody can flood a customer's WhatsApp.
+            if ($user && !rate_limit('otp_send', 3, 3600, 'u' . $user['id'])) $user = null;
             if ($user) {
                 $otp = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
                 $_SESSION['pwreset'] = [
                     'uid'     => (int) $user['id'],
                     'otp'     => $otp,
                     'expires' => time() + 300,   // 5-minute validity
+                    'tries'   => 0,              // wrong OTPs so far (5 allowed)
                 ];
                 // Send OTP over WhatsApp if a phone is on file (best-effort).
                 if (!empty($user['phone'])) {
@@ -48,8 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Always advance to step 2 and show a neutral message (no user enumeration).
             $step = 2;
             $msg = $sent
-                ? ($en ? 'An OTP has been sent to your WhatsApp number.' : 'તમારા WhatsApp નંબર પર OTP મોકલ્યો છે.')
-                : ($en ? 'If the account exists, an OTP has been issued. Check WhatsApp.' : 'એકાઉન્ટ હોય તો OTP જારી થયો છે. WhatsApp તપાસો.');
+                ? ('An OTP has been sent to your WhatsApp number.')
+                : ('If the account exists, an OTP has been issued. Check WhatsApp.');
         }
     } elseif ($action === 'verify') {
         // Step 2 — verify OTP and set a new password.
@@ -60,20 +65,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data  = $_SESSION['pwreset'] ?? null;
 
         if (!$data || time() > ($data['expires'] ?? 0)) {
-            $err = $en ? 'OTP expired. Please request a new one.' : 'OTP સમય પૂરો. ફરી નવો OTP માંગો.';
+            $err = 'OTP expired. Please request a new one.';
             $step = 1;
             unset($_SESSION['pwreset']);
         } elseif (!hash_equals((string) $data['otp'], $otpIn)) {
-            $err = $en ? 'Incorrect OTP.' : 'OTP ખોટો છે.';
+            $_SESSION['pwreset']['tries'] = ($data['tries'] ?? 0) + 1;
+            if ($_SESSION['pwreset']['tries'] >= 5) {
+                unset($_SESSION['pwreset']);
+                $step = 1;
+                $err = 'Too many wrong OTPs. Please request a new one.';
+            } else {
+                $err = 'Incorrect OTP. ' . (5 - $_SESSION['pwreset']['tries']) . ' tries left.';
+            }
         } elseif (strlen($new) < 8) {
-            $err = $en ? 'Password must be at least 8 characters.' : 'પાસવર્ડ ઓછામાં ઓછો 8 અક્ષર.';
+            $err = 'Password must be at least 8 characters.';
         } elseif ($new !== $conf) {
-            $err = $en ? 'Passwords do not match.' : 'પાસવર્ડ મેળ ખાતા નથી.';
+            $err = 'Passwords do not match.';
         } else {
             update('users', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], ['id' => $data['uid']]);
+            if ($u = one("SELECT email FROM " . tbl('users') . " WHERE id = :id", [':id' => $data['uid']])) rate_clear('login_fail', strtolower($u['email']));
             activity_log((int) $data['uid'], 'password_reset', 'via otp');
             unset($_SESSION['pwreset']);
-            $msg = $en ? 'Password reset. You can now log in.' : 'પાસવર્ડ બદલાયો. હવે લોગિન કરો.';
+            $msg = 'Password reset. You can now log in.';
             $step = 3;   // done
         }
     }
@@ -97,24 +110,25 @@ require __DIR__ . '/includes/header.php';
       <form method="post" class="space-y-4">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="verify">
-        <p class="text-sm opacity-70"><?= $en ? 'Enter the 6-digit OTP and choose a new password.' : '6-આંકડાનો OTP અને નવો પાસવર્ડ દાખલ કરો.' ?></p>
+        <p class="text-sm opacity-70"><?= 'Enter the 6-digit OTP and choose a new password.' ?></p>
         <div><label class="kt-label">OTP</label><input name="otp" class="kt-input font-mono tracking-widest text-center" inputmode="numeric" maxlength="6" required></div>
-        <div><label class="kt-label"><?= $en ? 'New password' : 'નવો પાસવર્ડ' ?></label><input type="password" name="new_password" class="kt-input" minlength="8" required></div>
+        <div><label class="kt-label"><?= 'New password' ?></label><input type="password" name="new_password" class="kt-input" minlength="8" required></div>
         <div><label class="kt-label"><?= t('confirm_password') ?></label><input type="password" name="confirm_password" class="kt-input" minlength="8" required></div>
-        <button class="btn btn-primary w-full justify-center"><?= $en ? 'Reset Password' : 'પાસવર્ડ બદલો' ?></button>
+        <button class="btn btn-primary w-full justify-center"><?= 'Reset Password' ?></button>
       </form>
       <div class="text-center mt-4 text-sm">
-        <a href="<?= SITE_URL ?>/forgot.php" class="text-[color:var(--peacock-teal)] hover:underline"><?= $en ? 'Start over' : 'ફરી શરૂ કરો' ?></a>
+        <a href="<?= SITE_URL ?>/forgot.php" class="text-[color:var(--peacock-teal)] hover:underline"><?= 'Start over' ?></a>
       </div>
 
     <?php else: ?>
       <form method="post" class="space-y-4">
         <?= csrf_field() ?>
         <input type="hidden" name="action" value="request">
-        <p class="text-sm opacity-70"><?= $en ? 'Enter your account email. We will send an OTP to your registered WhatsApp number.' : 'તમારું ઈમેલ દાખલ કરો. અમે તમારા WhatsApp નંબર પર OTP મોકલીશું.' ?></p>
+        <p class="text-sm opacity-70"><?= 'Enter your account email. We will send an OTP to your registered WhatsApp number.' ?></p>
         <div><label class="kt-label"><?= t('email') ?></label><input type="email" name="email" class="kt-input" required></div>
         <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
-        <button class="btn btn-primary w-full justify-center"><?= $en ? 'Send OTP' : 'OTP મોકલો' ?></button>
+        <?= kt_captcha_html('forgot') ?>
+        <button class="btn btn-primary w-full justify-center"><?= 'Send OTP' ?></button>
       </form>
       <div class="text-center mt-4 text-sm">
         <a href="<?= SITE_URL ?>/login.php" class="text-[color:var(--peacock-teal)] hover:underline"><?= t('login') ?></a>

@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/whatsapp.php';
+require_once __DIR__ . '/includes/captcha.php';
 
 if (is_logged_in()) redirect(SITE_URL . '/dashboard.php');
 $err = '';
@@ -13,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
     if (!rate_limit('register', 5, 600)) { $err = 'Too many attempts. Please try again later.'; }
     elseif (!honeypot_ok()) { $err = 'Spam detected.'; }
+    elseif (!kt_captcha_verify('register')) { $err = kt_captcha_error(); }
     else {
         $name = trim($_POST['name'] ?? '');
         $email = strtolower(trim($_POST['email'] ?? ''));
@@ -65,6 +67,7 @@ require __DIR__ . '/includes/header.php';
       <div><label class="kt-label"><?= t('password') ?></label><input type="password" name="password" class="kt-input" minlength="8" required></div>
       <div><label class="kt-label">Referral Code <span class="opacity-50">(optional)</span></label><input name="referral" class="kt-input"></div>
       <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
+      <?= kt_captcha_html('register') ?>
       <button class="btn btn-primary w-full justify-center"><?= t('register') ?></button>
     </form>
     <div class="text-center mt-4 text-sm">

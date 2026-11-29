@@ -1,4 +1,15 @@
-php_flag engine off
-<FilesMatch "\.(php|phtml|phar)$">
+# Uploaded files are data, never code: no PHP, CGI or directory listings here.
+# (php_flag is only valid with mod_php; on PHP-FPM hosts it causes a 500 error for the whole folder.)
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+  php_flag engine off
+</IfModule>
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php\d?|phtml|phar|pht|cgi|pl|py|sh|asp|aspx|jsp|htaccess)$">
   Require all denied
 </FilesMatch>
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>

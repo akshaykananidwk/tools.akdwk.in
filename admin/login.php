@@ -16,11 +16,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_login_csrf();
     if (!rate_limit('admin_login', 6, 300)) {
         $err = 'Too many attempts. Please try again in a little while.';
+    } elseif (rate_hits('admin_login_fail', strtolower(trim((string) ($_POST['email'] ?? '')))) >= 8) {
+        // Per-account lock (no captcha on staff login): 8 wrong passwords in 30 minutes, from any IP.
+        $err = 'Too many wrong passwords for this account. Please wait 30 minutes.';
     } else {
-        $user = attempt_login($_POST['email'] ?? '', $_POST['password'] ?? '');
+        $mail = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $user = attempt_login($mail, $_POST['password'] ?? '');
         if ($user && is_admin()) {
+            rate_clear('admin_login_fail', $mail);
+            activity_log((int) $user['id'], 'admin_login', 'IP ' . client_ip());
             redirect(SITE_URL . '/admin/index.php');
         }
+        if (!$user) rate_limit('admin_login_fail', 8, 1800, $mail);
         // Not an admin (or bad credentials): don't leave a half-session behind.
         if ($user && !is_admin()) {
             logout_user();

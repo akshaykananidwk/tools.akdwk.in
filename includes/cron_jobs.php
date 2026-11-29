@@ -300,6 +300,8 @@ function kt_job_cleanup(CronContext $ctx): string {
 /** Nightly database backup to /uploads/backups (gzip), keeping the last 7. */
 function kt_job_db_backup(CronContext $ctx): string {
     $dir = KT_UPLOADS . '/backups';
+    @mkdir($dir, 0755, true);
+    if (!is_file($dir . '/.htaccess')) @file_put_contents($dir . '/.htaccess', "Require all denied\n");   // backups are never downloadable
     if (!is_dir($dir)) @mkdir($dir, 0755, true);
     $file = $dir . '/backup-' . date('Y-m-d-His') . '.sql';
     $fp = fopen($file, 'w');

@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/whatsapp.php';
+require_once __DIR__ . '/includes/captcha.php';
 
 $err = '';
 $msg = '';
@@ -17,6 +18,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $err = 'Too many messages. Try again later.';
     } elseif (!honeypot_ok()) {
         $err = 'Spam detected.';
+    } elseif (!kt_captcha_verify('contact')) {
+        $err = kt_captcha_error();
     } else {
         $name    = trim($_POST['name'] ?? '');
         $email   = strtolower(trim($_POST['email'] ?? ''));
@@ -80,6 +83,7 @@ require __DIR__ . '/includes/header.php';
         <div><label class="kt-label"><?= t('phone') ?></label><input name="phone" class="kt-input" placeholder="9978123146"></div>
         <div><label class="kt-label"><?= 'Message' ?></label><textarea name="message" class="kt-input" rows="4" required></textarea></div>
         <input type="text" name="website" class="hidden" tabindex="-1" autocomplete="off">
+        <?= kt_captcha_html('contact') ?>
         <button class="btn btn-primary w-full justify-center"><i data-lucide="send" class="w-4 h-4"></i> <?= 'Send Message' ?></button>
       </form>
     </div>
