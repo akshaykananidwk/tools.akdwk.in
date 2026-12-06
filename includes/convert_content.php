@@ -389,7 +389,7 @@ function gen_seo_title(array $p, array $C): string {
             $v = gen_plain($vv); $r = gen_title_num($rr);
             $A = gen_title_unit($p['from'], $cat, $vv); $B = gen_title_unit($p['to'], $cat, 2); $Br = gen_title_unit($p['to'], $cat, (float) $r);
             $Bans = gen_is_word_unit($p['to']) ? $Br : $ts;
-            foreach (["$v $A to $B = $r $Bans | $v $A in $B", "$v $A to $B = $r $Bans", "$v $A in $B = $r $Bans"] as $t) if (mb_strlen($t) <= 65) return $t;
+            foreach (gen_title_hooks($p, ["$v $A to $B = $r $Bans", "$v $A in $B = $r $Bans"], "$v $A in $B") as $t) if (mb_strlen($t) <= 65) return $t;
             return "$v $fs to $ts = $r $ts";
         }
         $A = gen_title_unit($p['from'], $cat, 2); $B = gen_title_unit($p['to'], $cat, 2);
@@ -400,8 +400,7 @@ function gen_seo_title(array $p, array $C): string {
     }
     if ($p['value'] !== null) {
         $v = gen_plain($p['value']); $r = gen_title_num(gen_convert($p['cat'], $p['value'], $p['from'], $p['to']));
-        $c = ["$v $fN to $tN = $r $ts | $v $fs in $ts", "$v $fN to $tN = $r $ts", "$v $fs to $ts = $r $ts"];
-        if (strtolower($fN) === strtolower($fs) && strtolower($tN) === strtolower($ts)) $c = ["$v $fs to $ts = $r $ts | $v $fs in $ts converter", "$v $fs to $ts = $r $ts | $v $fs in $ts"];
+        $c = gen_title_hooks($p, ["$v $fN to $tN = $r $ts", "$v $fs to $ts = $r $ts"], "$v $fs in $ts");
         foreach ($c as $t) if (mb_strlen($t) <= 65) return $t;
         return "$v $fs to $ts = $r $ts";
     }
@@ -415,19 +414,38 @@ function gen_seo_title(array $p, array $C): string {
     return end($cands);
 }
 
+/**
+ * Title endings for number pages. Search Console (Nov 2026): metric number pages rank around position 8 but
+ * almost never get clicked, because Google answers "100 mg to g" with its own converter above the results.
+ * So these titles promise what that box does not have — a chart and the formula. Indian units (quintal,
+ * tola, maund…), which Google's box does not cover and which do get clicks, keep the search form, and
+ * tola gets the Hinglish form people type ("2 tola kitne gram").
+ */
+function gen_title_hooks(array $p, array $bases, string $inForm): array {
+    $india = ['quintal', 'tola', 'maund', 'ser', 'bigha', 'guntha', 'lakh', 'crore', 'square-yard'];
+    $isIndia = in_array($p['from'], $india, true) || in_array($p['to'], $india, true);
+    $out = [];
+    foreach ($bases as $b) {
+        if ($p['from'] === 'tola') $out[] = "$b | " . gen_plain((float) $p['value']) . ' Tola Kitne ' . ($p['to'] === 'gram' ? 'Gram' : ucfirst(gen_short($p['to'], $p['cat'])));
+        if ($isIndia) $out[] = "$b | $inForm";
+        else { $out[] = "$b (Chart & Formula)"; $out[] = "$b (+ Chart)"; }
+    }
+    return array_merge($out, $bases);
+}
+
 /** Meta description (≤155): answer + formula + "free, instant". */
 function gen_seo_desc(array $p, array $C): string {
     $fs = $C['fs']; $ts = $C['ts'];
     $f = $C['formula_text'];
     if ($p['value'] !== null) {
         $v = gen_plain($p['value']); $r = gen_plain(gen_convert($p['cat'], $p['value'], $p['from'], $p['to']));
-        $d = "$v $fs = $r $ts. Formula: $f. Step-by-step working, nearby values and a $fs to $ts table. Free, instant converter.";
+        $d = "$v $fs = $r $ts. Formula: $f. See the $fs to $ts chart, worked steps and nearby values — free, no sign-up.";
     } elseif ($p['cat'] === 'temperature') {
         $d = "Convert $fs to $ts with the formula $f. 37 $fs = " . gen_plain(gen_convert('temperature', 37, $p['from'], $p['to'])) . " $ts. Solved examples and a full table. Free, instant.";
     } else {
         $d = "1 " . strtolower($C['fN']) . " = " . gen_plain($C['one']) . " $ts. Convert $fs to $ts with the formula $f, solved examples and a ready table. Free, instant.";
     }
-    if (mb_strlen($d) > 155) $d = preg_replace('/ Step-by-step working, nearby values and a .*? table\./u', ' Steps and table inside.', $d);
+    if (mb_strlen($d) > 155) $d = preg_replace('/ See the .*? chart, worked steps and nearby values — free, no sign-up\./u', ' Chart and steps inside, free.', $d);
     if (mb_strlen($d) > 155) $d = rtrim(mb_substr($d, 0, 152), ' ,.') . '…';
     return $d;
 }

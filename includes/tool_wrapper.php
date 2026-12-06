@@ -248,6 +248,9 @@ function render_tool_page(string $slug): void {
           </div>
           <?php endif; ?>
         </div>
+      <?php require_once __DIR__ . '/tool_details.php';
+        echo kt_tool_details_html($tool, array_values(array_filter(kt_related_smart($slug, 12), fn($r) => $r['slug'] !== $slug))); ?>
+
       <?php // Embed code: other sites can show this tool in an iframe, with a credit link back here.
         $__embed = '<iframe src="' . SITE_URL . '/embed/' . $tool['slug'] . '" title="' . $name . ' — Krishna Tools" width="100%" height="' . max(600, $__md + 260) . '" style="border:0;max-width:100%" loading="lazy"></iframe>' . "\n"
             . '<p style="font-size:13px">Free <a href="' . SITE_URL . '/tool/' . $tool['slug'] . '">' . $name . '</a> by Krishna Tools</p>'; ?>
@@ -265,7 +268,7 @@ function render_tool_page(string $slug): void {
         <div class="kt-card p-5 sticky top-20">
           <h2 class="font-bold mb-3"><?= t('related_tools') ?></h2>
           <div class="space-y-2">
-            <?php foreach (kt_related_smart($slug, 8) as $r): ?>
+            <?php foreach (array_slice(kt_related_smart($slug, 12), 4, 8) as $r): // the first 4 are described in the Details block ?>
               <a href="<?= SITE_URL ?>/tool/<?= e($r['slug']) ?>" class="flex items-center gap-2 p-2 rounded-lg hover:bg-[color:var(--gold)]/10">
                 <i data-lucide="<?= e($r['icon']) ?>" class="w-4 h-4 opacity-70"></i>
                 <span class="text-sm"><?= e(loc($r, 'name')) ?></span></a>

@@ -18,14 +18,19 @@ function gen_is_india_pair(string $from, string $to): bool {
 
 /** One FAQ entry in Hinglish (Latin script), e.g. ["30 quintal kitna kg hota hai?", "30 quintal = 3,000 kg."]. */
 function gen_en_hinglish_faq(string $cat, string $from, string $to, ?float $value): ?array {
-    if (!gen_is_india_pair($from, $to)) return null;
+    // Search Console (Nov 2026) shows people type these as "1 g mein kitne milligram hote hain",
+    // "2 tola kitne gram ka hota hai" — for metric units as well as Indian ones.
     $w = ['quintal' => 'quintal', 'tola' => 'tola', 'maund' => 'man', 'ser' => 'ser', 'bigha' => 'bigha', 'guntha' => 'guntha', 'square-yard' => 'gaj',
-          'lakh' => 'lakh', 'crore' => 'crore', 'acre' => 'acre', 'hectare' => 'hectare', 'kilogram' => 'kg', 'gram' => 'gram', 'milligram' => 'mg',
-          'metric-ton' => 'ton', 'square-foot' => 'square feet', 'square-meter' => 'square meter', 'thousand' => 'hazar', 'million' => 'million', 'billion' => 'billion'];
+          'lakh' => 'lakh', 'crore' => 'crore', 'acre' => 'acre', 'hectare' => 'hectare', 'kilogram' => 'kilo', 'gram' => 'gram', 'milligram' => 'milligram',
+          'microgram' => 'microgram', 'metric-ton' => 'ton', 'square-foot' => 'square feet', 'square-meter' => 'square meter', 'thousand' => 'hazar',
+          'million' => 'million', 'billion' => 'billion', 'meter' => 'meter', 'centimeter' => 'centimetre', 'millimeter' => 'mm', 'kilometer' => 'km',
+          'foot' => 'feet', 'inch' => 'inch', 'liter' => 'litre', 'milliliter' => 'ml', 'pound' => 'pound', 'ounce' => 'ounce', 'hour' => 'ghante',
+          'minute' => 'minute', 'second' => 'second', 'day' => 'din', 'month' => 'mahine', 'horsepower' => 'hp', 'kilowatt' => 'kilowatt',
+          'megabit-per-second' => 'mbps', 'megabyte-per-second' => 'MB/s', 'cup' => 'cup', 'carat' => 'carat'];
     if (!isset($w[$from], $w[$to])) return null;
     $v = $value ?? 1.0;
     $r = gen_convert($cat, $v, $from, $to);
-    $q = gen_plain($v) . " {$w[$from]} kitna {$w[$to]} hota hai?";
+    $q = gen_plain($v) . " {$w[$from]} mein kitne {$w[$to]} hote hain?";
     $a = gen_fmt($v) . ' ' . gen_title_unit($from, $cat, $v) . ' = ' . gen_fmt($r) . ' ' . gen_title_unit($to, $cat, $r) . '.';
     $d = gen_region_default($from) ?? gen_region_default($to);
     if ($d && count(gen_regions()[gen_region_default($from) ? $from : $to]['list']) > 1) $a .= " This uses the {$d['en']} value; choose another region in the converter for other sizes.";

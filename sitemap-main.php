@@ -34,7 +34,8 @@ if ($part === '' || $part === 'pages') {
     foreach (['privacy', 'terms', 'disclaimer'] as $lp) $urls[] = [$base . "/$lp.php", date('Y-m-d', (int) @filemtime(__DIR__ . "/$lp.php")), 'yearly', '0.3'];
     foreach (kt_categories() as $c) $urls[] = [$base . '/category/' . $c['slug'], $toolMod, 'weekly', '0.8'];
     try {
-        foreach (all("SELECT slug, created_at FROM " . tbl('blog_posts') . " WHERE is_published = 1") as $p) {
+        foreach (all("SELECT slug, created_at, content_en FROM " . tbl('blog_posts') . " WHERE is_published = 1") as $p) {
+            if (str_word_count(strip_tags((string) $p['content_en'])) < 300) continue;   // short stubs are noindex (blog/post.php)
             $urls[] = [$base . '/blog/' . $p['slug'], $p['created_at'] ? date('Y-m-d', strtotime($p['created_at'])) : null, 'monthly', '0.6'];
         }
     } catch (Throwable $e) { /* DB not ready — skip blog URLs */ }

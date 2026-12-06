@@ -85,6 +85,18 @@ function kt_tool_landing(string $slug): ?array {
             ['Which date of birth is used for government jobs?', 'The date of birth recorded in your matriculation (10th) certificate is accepted by UPSC, SSC and state commissions. Changes are generally not allowed after you apply.'],
         ],
     ],
+    'govt-job-age-limit-calculator' => [
+        'updated' => '2026-12-06',
+        'sections' => [
+            ['Calculators for a specific exam', '<p>For the two most-searched exams there are ready calculators with the limits from the official notice already filled in:</p><ul class="list-disc ml-6 space-y-1 mt-2"><li><a class="underline font-semibold" href="' . SITE_URL . '/tool/upsc-age-calculator">UPSC age calculator 2026</a> — Civil Services (IAS, IPS, IFS): 21 to 32 years on 1 August 2026, OBC / SC / ST / PwBD relaxation and the number of attempts.</li><li><a class="underline font-semibold" href="' . SITE_URL . '/tool/ssc-cgl-age-calculator">SSC CGL age calculator 2026</a> — post-wise limits 18–27, 18–30, 20–30 and 18–32 on 1 August 2026, with category relaxation.</li></ul><p class="mt-2">For any other recruitment — GPSC, state police, banks, railways, teacher posts — use the calculator above and type the minimum age, maximum age and cut-off date printed in that notification.</p>'],
+            ['How the age limit is counted', '<p>Every notification gives a <b>cut-off date</b>, and your age is counted on that date, not on the day you apply. "Must have attained 21 years" means your 21st birthday has passed by the cut-off date; "must not have attained 32 years" means your 32nd birthday has not come yet. Category relaxation (for example 3 years for OBC and 5 years for SC/ST in central government exams) is added to the upper limit only. Use the date of birth written in your 10th certificate — that is the one the commission checks.</p>'],
+            ['Example', '<p>Date of birth 20 August 2000, cut-off date 1 August 2026, limit 18–27 years: the age on the cut-off date is 25 years, 11 months and 12 days, so the candidate is within the limit. With a limit of 18–25 the same candidate would be over the limit — unless they are OBC (+3 years, limit 28) or SC/ST (+5 years, limit 30).</p>'],
+        ],
+        'faq' => [
+            ['How do I check my age for UPSC?', 'Open the UPSC age calculator, enter your date of birth and category. It shows your age on 1 August 2026, whether you are within 21–32 years (plus your category relaxation), and how many attempts you are allowed.'],
+            ['Which date is used to calculate age for government jobs?', 'The cut-off date printed in the recruitment notification — for UPSC CSE 2026 and SSC CGL 2026 it is 1 August 2026. It is not the date you fill in the form.'],
+        ],
+    ],
     'upsc-age-calculator' => [
         'updated' => '2026-11-28',
         'source' => ['UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026 (Civil Services Preliminary Examination 2026)', 'https://www.upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf'],

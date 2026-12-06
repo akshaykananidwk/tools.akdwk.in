@@ -31,8 +31,19 @@ $related = all("SELECT slug, title_gu, title_en, meta_desc, content_en, content_
                [':id' => $post['id']]);
 
 $page_title = $title . ' — ' . brand_name();
-$page_desc  = mb_substr(trim(strip_tags($content)), 0, 155);
+// Description: the post's own meta description, else its first sentences — always 70 to 160 characters.
+$__plain = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '</h2>', '</h3>', '</li>', '<br>'], ['. ', '. ', '. ', '. ', ' '], (string) $content)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+$__plain = preg_replace('/(\.\s*){2,}/', '. ', $__plain);
+$page_desc = trim((string) ($post['meta_desc'] ?? ''));
+if (preg_match('/[\x{0900}-\x{097F}\x{0A80}-\x{0AFF}]/u', $page_desc)) $page_desc = '';   // old Gujarati meta text: not used on the English site
+if (mb_strlen($page_desc) < 70) {
+    $page_desc = mb_strlen($__plain) > 155 ? rtrim(mb_substr($__plain, 0, mb_strrpos(mb_substr($__plain, 0, 155), ' ') ?: 155), ' ,.;:') . '…' : $__plain;
+}
+if (mb_strlen($page_desc) < 70) $page_desc = rtrim($title, '.') . ' — a short guide from Krishna Tools, with a link to the free online tool.';
+if (mb_strlen($page_desc) > 160) $page_desc = rtrim(mb_substr($page_desc, 0, 157), ' ,.;:') . '…';
 if (!empty($post['image'])) $page_og = $post['image'];
+// Very short posts (old one-line stubs) stay readable but out of Google until they are written in full.
+if (str_word_count($__plain) < 300) $page_robots = 'noindex, follow';
 $breadcrumb = [
     ['label' => t('home'), 'url' => SITE_URL . '/'],
     ['label' => t('blog'), 'url' => SITE_URL . '/blog/'],
