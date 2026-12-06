@@ -224,6 +224,8 @@ require __DIR__ . '/includes/header.php';
     </div>
     <?php endforeach; ?>
 
+    <?php require_once __DIR__ . '/includes/blog_articles.php'; echo kt_guide_box("/convert/$from-to-$to"); ?>
+
     <!-- Conversion table (30–40 rows) -->
     <div class="kt-card p-5 mb-6">
       <h2 class="section-title text-xl mb-1"><?= e($fromL['name']) ?> to <?= e($toL['name']) ?> table (<?= e($C['fs']) ?> to <?= e($C['ts']) ?>)</h2>

@@ -1,36 +1,41 @@
 <?php
 /** KRISHNA TOOLS — single blog post (clean URL /blog/<slug> via .htaccess). */
 require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/blog_articles.php';
 
 $en  = current_lang() === 'en';
 $slug = trim($_GET['slug'] ?? '');
 
-$post = $slug !== ''
-    ? one("SELECT * FROM " . tbl('blog_posts') . " WHERE slug = :s AND is_published = 1", [':s' => $slug])
-    : null;
+// Articles written in code (includes/blog_articles.php) first, then posts saved in the database.
+$article = $slug !== '' ? kt_blog_article($slug) : null;
+$post = $article
+    ? ['id' => 0, 'slug' => $slug, 'title_en' => $article['title'], 'title_gu' => $article['title'], 'content_en' => $article['html'], 'content_gu' => $article['html'],
+       'meta_desc' => $article['desc'], 'image' => null, 'created_at' => $article['date']]
+    : ($slug !== '' ? one("SELECT * FROM " . tbl('blog_posts') . " WHERE slug = :s AND is_published = 1", [':s' => $slug]) : null);
 
 if (!$post) {
     http_response_code(404);
-    $page_title = ($en ? 'Not found' : 'મળ્યું નથી') . ' — ' . brand_name();
+    $page_title = 'Not found' . ' — ' . brand_name();
     require __DIR__ . '/../includes/header.php';
     echo '<div class="max-w-2xl mx-auto my-16 text-center">'
        . '<div class="text-5xl mb-3">🦚</div>'
-       . '<h1 class="section-title text-2xl mb-2">' . ($en ? 'Post not found' : 'પોસ્ટ મળી નથી') . '</h1>'
+       . '<h1 class="section-title text-2xl mb-2">' . 'Post not found' . '</h1>'
        . '<a href="' . SITE_URL . '/blog/" class="btn btn-primary mt-4">' . t('blog') . '</a></div>';
     require __DIR__ . '/../includes/footer.php';
     exit;
 }
 
-$title   = loc($post, 'title');
-$content = loc($post, 'content');
+$title   = $article ? $article['title'] : loc($post, 'title');
+$content = $article ? $article['html'] : loc($post, 'content');
 $url     = SITE_URL . '/blog/' . $post['slug'];
 
 // Related: up to 3 other published posts.
-$related = all("SELECT slug, title_gu, title_en, meta_desc, content_en, content_gu FROM " . tbl('blog_posts') . "
-                WHERE is_published = 1 AND id <> :id ORDER BY created_at DESC, id DESC LIMIT 3",
-               [':id' => $post['id']]);
+$related = [];
+foreach (kt_blog_articles() as $rs => $ra) if ($rs !== $slug) $related[] = ['slug' => $rs, 'title_en' => $ra['title'], 'title_gu' => $ra['title']];
+$related = array_slice($related, 0, 3);
 
-$page_title = $title . ' — ' . brand_name();
+$page_title = $article ? ($article['seo'] ?? $title) : $title . ' — ' . brand_name();
+if (mb_strlen($page_title) > 70) $page_title = rtrim(mb_substr($page_title, 0, 67), ' ,:;–—') . '…';
 // Description: the post's own meta description, else its first sentences — always 70 to 160 characters.
 $__plain = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '</h2>', '</h3>', '</li>', '<br>'], ['. ', '. ', '. ', '. ', ' '], (string) $content)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
 $__plain = preg_replace('/(\.\s*){2,}/', '. ', $__plain);
@@ -92,10 +97,17 @@ require __DIR__ . '/../includes/header.php';
     <img src="<?= e($post['image']) ?>" alt="<?= e($title) ?>" class="w-full rounded-xl mb-5" loading="lazy" onerror="this.style.display='none'">
   <?php endif; ?>
 
+  <?php if ($article): // trusted HTML written in includes/blog_articles.php ?>
+  <?php $__links = []; foreach ($article['tools'] as $tu) { if (preg_match('#^/tool/([a-z0-9-]+)$#', $tu, $m) && ($tt = kt_tool($m[1]))) $__links[] = [$tu, $tt['name_en']]; elseif (str_starts_with($tu, '/convert/')) $__links[] = [$tu, ucwords(str_replace(['-to-', '-'], [' to ', ' '], substr($tu, 9))) . ' converter']; } ?>
+  <?php if ($__links): ?><div class="kt-card p-4 mb-5 text-sm" style="background:rgba(5,150,105,.07)">🛠️ <b>Free tools for this guide:</b> <?php foreach ($__links as $i => [$u, $l]): ?><?= $i ? ' · ' : '' ?><a class="underline font-semibold" href="<?= SITE_URL . e($u) ?>"><?= e($l) ?></a><?php endforeach; ?></div><?php endif; ?>
+  <div class="kt-card p-6 leading-relaxed text-[15px] kt-prose"><?= $content ?></div>
+  <p class="text-xs opacity-60 mt-3">Written by the team at <?= e(setting('shop_name', 'AK Computer')) ?>, Dwarka. Last updated <?= e(date('j F Y', strtotime($article['date']))) ?>. Found a mistake? <a class="underline" href="<?= SITE_URL ?>/contact.php">Tell us</a>.</p>
+  <?php else: ?>
   <?php // Content is plain text — escape then preserve line breaks. ?>
   <div class="kt-card p-6 leading-relaxed text-[15px] opacity-90">
     <?= nl2br(e($content)) ?>
   </div>
+  <?php endif; ?>
 
   <div class="mt-6">
     <a href="<?= SITE_URL ?>/blog/" class="btn btn-ghost text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> <?= t('blog') ?></a>
@@ -103,7 +115,7 @@ require __DIR__ . '/../includes/header.php';
 
   <?php if ($related): ?>
     <div class="mt-10">
-      <h2 class="font-bold text-lg mb-3"><?= $en ? 'Related posts' : 'સંબંધિત પોસ્ટ' ?></h2>
+      <h2 class="font-bold text-lg mb-3">Related guides</h2>
       <div class="grid sm:grid-cols-3 gap-4">
         <?php foreach ($related as $r): ?>
           <a href="<?= SITE_URL ?>/blog/<?= e($r['slug']) ?>" class="kt-card p-4 block hover:shadow-lg transition-shadow">

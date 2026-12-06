@@ -209,6 +209,7 @@ function render_tool_page(string $slug): void {
         </div>
 
         <?php if ($landing) kt_render_tool_landing($landing); ?>
+        <?php require_once __DIR__ . '/blog_articles.php'; echo kt_guide_box('/tool/' . $tool['slug']); ?>
 
         <!-- How to use -->
         <div class="kt-card p-5 mb-6">

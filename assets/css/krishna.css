@@ -179,3 +179,15 @@ body {
 /* Reserve the tool's space before its JavaScript draws it (no layout shift). Values come from the page. */
 #toolMount { min-height: var(--mh, 0); }
 @media (min-width: 640px) { #toolMount { min-height: var(--md, 0); } }
+/* Blog articles (blog/post.php): headings, lists and tables inside the article body */
+.kt-prose h2{font-size:1.3rem;font-weight:800;color:var(--krishna-blue);margin:1.6rem 0 .6rem}
+.kt-prose h3{font-size:1.05rem;font-weight:700;margin:1.1rem 0 .3rem}
+.kt-prose p{margin:.6rem 0}
+.kt-prose ul,.kt-prose ol{margin:.6rem 0 .6rem 1.4rem}
+.kt-prose ul{list-style:disc}.kt-prose ol{list-style:decimal}
+.kt-prose li{margin:.25rem 0}
+.kt-prose a{color:var(--peacock-teal);text-decoration:underline;font-weight:600}
+.kt-prose table{width:100%;border-collapse:collapse;margin:.8rem 0;font-size:.9rem;display:block;overflow-x:auto}
+.kt-prose th,.kt-prose td{border:1px solid var(--border);padding:.45rem .6rem;text-align:left;white-space:nowrap}
+.kt-prose th{background:rgba(30,58,138,.07)}
+.kt-prose > :first-child{margin-top:0}

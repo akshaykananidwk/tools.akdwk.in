@@ -33,8 +33,11 @@ if ($part === '' || $part === 'pages') {
     $urls[] = [$base . '/contact.php', null, 'monthly', '0.4'];
     foreach (['privacy', 'terms', 'disclaimer'] as $lp) $urls[] = [$base . "/$lp.php", date('Y-m-d', (int) @filemtime(__DIR__ . "/$lp.php")), 'yearly', '0.3'];
     foreach (kt_categories() as $c) $urls[] = [$base . '/category/' . $c['slug'], $toolMod, 'weekly', '0.8'];
+    require_once __DIR__ . '/includes/blog_articles.php';
+    foreach (kt_blog_articles() as $bs => $ba) $urls[] = [$base . '/blog/' . $bs, $ba['date'], 'monthly', '0.7'];
     try {
         foreach (all("SELECT slug, created_at, content_en FROM " . tbl('blog_posts') . " WHERE is_published = 1") as $p) {
+            if (kt_blog_article($p['slug'])) continue;
             if (str_word_count(strip_tags((string) $p['content_en'])) < 300) continue;   // short stubs are noindex (blog/post.php)
             $urls[] = [$base . '/blog/' . $p['slug'], $p['created_at'] ? date('Y-m-d', strtotime($p['created_at'])) : null, 'monthly', '0.6'];
         }
