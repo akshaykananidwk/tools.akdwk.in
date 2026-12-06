@@ -12,6 +12,12 @@ if (!defined('KT_ROOT_PUBLIC')) define('KT_ROOT_PUBLIC', dirname(__DIR__));
 $lang     = current_lang();
 $title    = $page_title ?? (brand_name() . ' — ' . t('tagline'));
 $desc     = $page_desc  ?? t('tagline');
+// Title / description written by the owner in Admin → SEO for this exact page (Search Console opportunities).
+if (empty($page_robots) || stripos((string) $page_robots, 'noindex') === false) {
+    require_once __DIR__ . '/gsc_import.php';
+    $__ov = kt_seo_override(preg_replace('#/index\.php$#', '/', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)) ?: '/');
+    if ($__ov) { if (($__ov['t'] ?? '') !== '') $title = $__ov['t']; if (($__ov['d'] ?? '') !== '') $desc = $__ov['d']; }
+}
 $og       = $page_og    ?? (SITE_URL . '/assets/img/logo/og.png');
 $fest     = festival_theme();
 $user     = current_user();
@@ -57,7 +63,11 @@ $siteName = brand_name();
 <meta name="twitter:description" content="<?= e($desc) ?>">
 <meta name="twitter:image" content="<?= e($og) ?>">
 <meta name="theme-color" content="#1E3A8A">
+<!-- Favicon: Google shows it next to every search result (square PNG larger than 48 px, stable URL). -->
+<link rel="icon" href="<?= SITE_URL ?>/assets/img/logo/icon-96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="<?= SITE_URL ?>/assets/img/logo/icon-48.png" type="image/png" sizes="48x48">
 <link rel="icon" href="<?= SITE_URL ?>/assets/img/logo/favicon.svg" type="image/svg+xml">
+<link rel="shortcut icon" href="<?= SITE_URL ?>/favicon.ico">
 <link rel="manifest" href="<?= SITE_URL ?>/manifest.webmanifest">
 <link rel="apple-touch-icon" href="<?= SITE_URL ?>/assets/img/logo/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -89,7 +99,7 @@ $orgLd = json_encode(['@context' => 'https://schema.org', '@graph' => [
      'address' => array_filter(['@type' => 'PostalAddress', 'streetAddress' => setting('shop_address', ''), 'addressLocality' => 'Dwarka', 'addressRegion' => 'Gujarat', 'postalCode' => '361335', 'addressCountry' => 'IN']),
      'contactPoint' => ['@type' => 'ContactPoint', 'telephone' => setting('shop_phone', ''), 'contactType' => 'customer service']],
     ['@type' => 'WebSite', '@id' => SITE_URL . '/#website', 'url' => SITE_URL,
-     'name' => $siteName, 'publisher' => ['@id' => SITE_URL . '/#org'],
+     'name' => $siteName, 'alternateName' => ['Krishna Tools by AK Computer', 'tools.akdwk.in'], 'publisher' => ['@id' => SITE_URL . '/#org'],
      'inLanguage' => 'en',
      'potentialAction' => ['@type' => 'SearchAction',
          'target' => ['@type' => 'EntryPoint', 'urlTemplate' => SITE_URL . '/search.php?q={search_term_string}'],

@@ -201,16 +201,37 @@ function kt_tool_keywords(array $t, int $max = 14): array {
 
 /** <title>: the main search phrase first, ≤ ~65 characters where possible. */
 function kt_seo_title(array $t): string {
+    // Google shows the site name ("Krishna Tools") above every result, so the title spends its
+    // characters on what makes people click: the tool name plus one concrete benefit.
+    $fixed = [   // hand-written for the most-searched tools
+        'internet-speed-test' => 'Internet Speed Test – Check Your Mbps Free, No App',
+        'cctv-quotation' => 'CCTV Quotation Generator – Free Format with GST (PDF)',
+        'age-calculator' => 'Age Calculator – Exact Age in Years, Months & Days',
+        'gst-calculator' => 'GST Calculator – Add or Remove GST (5%, 18%), Free',
+        'pdf-merge' => 'Merge PDF – Combine PDF Files Free, No Upload',
+        'emi-calculator' => 'EMI Calculator – Loan EMI, Interest & Schedule, Free',
+        'invoice-generator' => 'GST Invoice Generator – Free Bill Format, Download PDF',
+        'quotation-generator' => 'Quotation Generator – Free Quotation Format (PDF)',
+    ];
+    if (isset($fixed[$t['slug']])) return $fixed[$t['slug']];
     $name = $t['name_en'];
-    $brand = brand_name();
-    $isFree = stripos($name, 'free') !== false;
-    $suffixes = $isFree ? [' | ' . $brand, ''] : [' – Free Online | ' . $brand, ' – Free Online', ' (Free) | ' . $brand, ' | ' . $brand, ''];
-    foreach ($suffixes as $s) {
-        if (mb_strlen($name . $s) <= 68) return $name . $s;
+    $eng = $t['engine'] ?? '';
+    $isFile = kt_is_bulk($t) || preg_match('/^(img|pdf|heic|passport|signature|dpi|exif|sheet-to|excel|json-excel|csv|server-convert)/', $eng);
+    $hooks = match (true) {
+        $isFile => [' – Free, No Upload, Fast', ' – Free & Fast, No Upload', ' – Free, No Upload', ' – Free Online'],
+        $eng === 'textgen' => [' – Ready to Copy & Send on WhatsApp', ' – Copy & Send on WhatsApp', ' – Ready to Copy', ' – Free'],
+        $eng === 'doc' || in_array($eng, ['quote-gen', 'invoice-gen', 'cctv-quote', 'po-gen', 'cctv-amc', 'job-sheet', 'site-survey'], true) => [' – Free Format, Print or Download PDF', ' – Free Format, Print / PDF', ' – Print / PDF', ' – Free'],
+        $eng === 'card' => [' – Free Design, Download PNG', ' – Free, Download PNG', ' – Free Design', ' – Free'],
+        default => [' – Free, Instant Result', ' – Free & Instant', ' – Free Online', ' – Free'],
+    };
+    // Rules that change every year (tax, salary, govt jobs): say the year so the result looks current.
+    if (($t['cat'] ?? '') === 'tax' && !preg_match('/20\d\d/', $name)) array_unshift($hooks, ' (' . date('Y') . ') – Free, Instant Result', ' ' . date('Y') . ' – Free & Instant');
+    if (stripos($name, 'free') !== false) $hooks = array_map(fn($h) => str_replace(['Free, ', 'Free & ', ' – Free Online', ' – Free'], ['', '', ' – Online', ''], $h), $hooks);
+    $hooks[] = '';
+    foreach ([$name, preg_replace('/\s+[–—]\s+.*$/u', '', $name), preg_replace('/\s*\([^)]*\)\s*$/u', '', preg_replace('/\s+[–—]\s+.*$/u', '', $name))] as $base) {
+        foreach ($hooks as $h) if (mb_strlen($base . $h) <= 65) return $base . $h;
     }
-    // Very long names: keep the part before " – " (the main search phrase), then try the suffixes again.
     $short = preg_replace('/\s+[–—]\s+.*$/u', '', $name);
-    foreach ($suffixes as $s) if (mb_strlen($short . $s) <= 68) return $short . $s;
     return mb_strlen($short) <= 68 ? $short : rtrim(mb_substr($short, 0, 66)) . '…';
 }
 
