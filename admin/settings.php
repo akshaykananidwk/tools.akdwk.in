@@ -12,7 +12,7 @@ require_once __DIR__ . '/layout.php';
 $textKeys = [
     'site_name', 'site_url', 'shop_name', 'shop_address', 'shop_phone', 'shop_whatsapp',
     'gstin', 'wa_base_url', 'wa_api_key', 'wa_session_id', 'wa_sender', 'wa_inbound_url',
-    'rzp_webhook_secret', 'ga_id', 'gsc_verify', 'shop_email', 'shop_hours', 'turnstile_site',
+    'rzp_webhook_secret', 'ga_id', 'gsc_verify', 'bing_verify', 'shop_email', 'shop_hours', 'turnstile_site',
 ];
 $boolKeys = ['wa_ivr_enabled', 'maintenance_mode'];
 
@@ -118,6 +118,7 @@ admin_head('Settings');
         </div>
         <label class="text-xs mt-2 inline-flex items-center gap-1"><input type="checkbox" name="turnstile_clear" value="1"> Remove both Turnstile keys (go back to the image captcha)</label>
       </div>
+      <div><label class="kt-label text-xs">Bing Webmaster verification code (content of the msvalidate.01 meta tag)</label><input name="bing_verify" class="kt-input !py-1.5" value="<?= e(sv('bing_verify')) ?>" placeholder="ABC123…"></div>
       <div><label class="kt-label text-xs">Shop email (About / Contact pages)</label><input name="shop_email" class="kt-input !py-1.5" value="<?= e(sv('shop_email')) ?>" placeholder="name@example.com"></div>
       <div><label class="kt-label text-xs">Shop hours (About / Contact pages)</label><input name="shop_hours" class="kt-input !py-1.5" value="<?= e(sv('shop_hours')) ?>" placeholder="Mon–Sat 9:30 am – 8:30 pm"></div>
       <div>

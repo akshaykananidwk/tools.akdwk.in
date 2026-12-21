@@ -243,13 +243,13 @@ require __DIR__ . '/includes/header.php';
       </table></div>
     </div>
 
-    <?php if (gen_is_promoted_pair($from, $to)): ?>
+    <?php if (gen_value_pages_for($from, $to)): ?>
     <!-- Every number page of this pair (internal links for Google + quick picks for visitors) -->
     <div class="kt-card p-5 mb-6">
       <h2 class="section-title text-xl mb-1"><?= $value !== null ? 'More ' . e($C['fs']) . ' to ' . e($C['ts']) . ' values' : 'Common ' . e($C['fs']) . ' to ' . e($C['ts']) . ' conversions' ?></h2>
       <div class="divider-gold mb-3"></div>
       <div class="flex flex-wrap gap-1.5 text-xs">
-        <?php foreach (gen_index_values() as $nv): if ($value !== null && abs($nv - $value) < 1e-9) continue; ?>
+        <?php foreach (gen_value_pages_for($from, $to) as $nv): if ($value !== null && abs($nv - $value) < 1e-9) continue; ?>
           <a class="px-2 py-1 rounded-md border hover:border-[color:var(--gold)]" style="border-color:var(--border)" href="<?= SITE_URL ?>/convert/<?= e(gen_canonical_slug((float) $nv, $from, $to)) ?>"><?= $nv ?> <?= e($C['fs']) ?> to <?= e($C['ts']) ?></a>
         <?php endforeach; ?>
       </div>

@@ -111,6 +111,13 @@ function kt_cron_jobs(): array {
         'handler' => 'kt_job_ak_earn_queue',
     ],
 
+    // ── IndexNow: send all sitemap URLs to Bing / Yahoo / DuckDuckGo / Yandex once a week ─
+    [
+        'key' => 'indexnow', 'name' => 'IndexNow: Submit Pages to Bing, Yahoo, DuckDuckGo',
+        'group' => 'reports', 'schedule' => 'cron:40 3 * * 1', 'default_enabled' => true,
+        'handler' => 'kt_job_indexnow',
+    ],
+
     // ── SEO report: crawl every sitemap URL, list title/description/thin/noindex problems ─
     [
         'key' => 'seo_report', 'name' => 'SEO Report (crawl all sitemap pages)',
@@ -244,6 +251,11 @@ function kt_job_amc_reminder(CronContext $ctx): string {
 function kt_job_ak_earn_queue(CronContext $ctx): string {
     if (!function_exists('ak_enabled') || !ak_enabled()) return 'AK Earn not configured';   // ak_enabled() loads the keys
     return ak_flush_queue(100) . ' queued event(s) sent';
+}
+
+function kt_job_indexnow(CronContext $ctx): string {
+    require_once __DIR__ . '/indexnow.php';
+    return kt_indexnow_submit_all();
 }
 
 function kt_job_seo_report(CronContext $ctx): string {

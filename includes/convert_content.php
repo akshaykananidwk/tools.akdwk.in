@@ -9,6 +9,7 @@
  */
 require_once __DIR__ . '/generated_tools.php';
 require_once __DIR__ . '/convert_units_info.php';
+require_once __DIR__ . '/gsc_pairs.php';
 
 /** Short form people type in searches (qtl, kg, mg, Mbps…). */
 function gen_short(string $unit, string $cat): string {
@@ -64,12 +65,18 @@ function gen_extra_pairs(): array {
         // Phase 5: Indian units with Gujarati/Hindi number pages (maund, vigha).
         'maund>kilogram', 'bigha>guntha', 'bigha>square-foot', 'bigha>acre',
     ], true);
+    // Pairs with 2,000+ impressions in Search Console (includes/gsc_pairs.php).
+    require_once __DIR__ . '/gsc_pairs.php';
+    $set += gen_gsc_pairs()['full'];
     return $set;
 }
 
 /** Number pages that exist (linked + in the sitemap) for a pair. Other numbers still work but are noindex. */
 function gen_value_pages_for(string $from, string $to): array {
-    return gen_is_promoted_pair($from, $to) ? gen_index_values() : [];
+    if (gen_is_promoted_pair($from, $to)) return gen_index_values();
+    // Other pairs Google already shows: the everyday values stay indexed.
+    require_once __DIR__ . '/gsc_pairs.php';
+    return isset(gen_gsc_pairs()['common'][$from . '>' . $to]) ? gen_common_values() : [];
 }
 
 /**
@@ -77,10 +84,9 @@ function gen_value_pages_for(string $from, string $to): array {
  * the owner listed in Admin → SEO (pages that already get impressions in Search Console).
  */
 function gen_value_indexable(string $from, string $to, float $value): bool {
-    if (gen_is_promoted_pair($from, $to)) {
-        foreach (gen_index_values() as $x) if (abs($x - $value) < 1e-9) return true;
-    }
-    return isset(gen_keep_slugs()[gen_canonical_slug($value, $from, $to)]);
+    foreach (gen_value_pages_for($from, $to) as $x) if (abs($x - $value) < 1e-9) return true;
+    $slug = gen_canonical_slug($value, $from, $to);
+    return isset(gen_gsc_pairs()['keep'][$slug]) || isset(gen_keep_slugs()[$slug]);
 }
 
 /** Canonical slugs the owner wants kept in the index (Admin → SEO, from Search Console). */
@@ -471,7 +477,7 @@ function gen_sitemap_convert_urls(): array {
             $seen[$s] = true; $out[] = [$s, '0.5'];
         }
     }
-    foreach (array_keys(gen_keep_slugs()) as $s) if (!isset($seen[$s])) $out[] = [$s, '0.5'];
+    foreach (array_keys(gen_gsc_pairs()['keep'] + gen_keep_slugs()) as $s) if (!isset($seen[$s])) { $seen[$s] = true; $out[] = [$s, '0.5']; }
     return $out;
 }
 

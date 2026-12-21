@@ -30,6 +30,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['gsc_upload'])) {
     $add = array_filter(explode("\n", (string) $_POST['keep_add']));
     set_setting('seo_keep_convert', implode("\n", array_values(array_unique(array_merge($cur, $add)))));
     $flash = count($add) . ' converter number pages added to the keep list (indexed + in the sitemap).';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['indexnow'])) {
+    admin_csrf_check();
+    require_once __DIR__ . '/../includes/indexnow.php';
+    $flash = 'IndexNow: ' . kt_indexnow_submit_all();
 } elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['run_report'])) {
     admin_csrf_check();
     $r = kt_seo_report_run(false, 240);
@@ -109,6 +113,12 @@ $editPath = (string) ($_GET['edit'] ?? ''); $editOv = $ovs[$editPath] ?? ['t' =>
       <?= count($an['keep']) ?> converter number pages get impressions but are not indexed yet. <button class="btn btn-ghost text-sm">Keep them in Google</button></form>
   <?php endif; ?>
   <?php endif; ?>
+</div>
+
+<div class="kt-card p-5 mb-4">
+  <h2 class="section-title text-lg">Bing, Yahoo and DuckDuckGo (IndexNow)</h2>
+  <p class="text-sm opacity-70 mb-2">Google reads the sitemap by itself. The other search engines accept a direct list of pages; this is sent automatically every Monday. Last result: <b><?= e((string) setting('indexnow_last', 'not sent yet')) ?></b>. For reports of Bing traffic, also add the site once at bing.com/webmasters (it can import from Search Console).</p>
+  <form method="post"><?= csrf_field() ?><input type="hidden" name="indexnow" value="1"><button class="btn btn-ghost text-sm"><i data-lucide="send" class="w-4 h-4"></i> Send all pages now</button></form>
 </div>
 
 <div class="kt-card p-5 mb-4" id="ov">

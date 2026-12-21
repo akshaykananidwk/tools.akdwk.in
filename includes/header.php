@@ -47,6 +47,7 @@ $siteName = brand_name();
 <meta name="robots" content="<?= e($page_robots ?? 'index, follow, max-image-preview:large') ?>">
 <?php if (!empty($page_keywords)): ?><meta name="keywords" content="<?= e($page_keywords) ?>"><?php endif; ?>
 <meta name="author" content="AK Computer, Dwarka">
+<?php if ($__bing = trim((string) setting('bing_verify', ''))): ?><meta name="msvalidate.01" content="<?= e(preg_replace('/^.*content="([^"]+)".*$/', '$1', $__bing)) ?>"><?php endif; ?>
 <?php if ($__gsc = trim((string) setting('gsc_verify', ''))): ?><meta name="google-site-verification" content="<?= e(preg_replace('/^.*content="([^"]+)".*$/', '$1', $__gsc)) ?>"><?php endif; ?>
 <link rel="canonical" href="<?= e($canonical) ?>">
 <!-- Open Graph -->
