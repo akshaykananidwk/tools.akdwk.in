@@ -1,12 +1,15 @@
-/* Krishna Tools service worker: push notifications (notification.akdwk.in) + installable app with an offline page.
+/* Krishna Tools service worker: installable app with an offline page.
  * HTML pages: network first, always fresh from the server (the offline page only when there is no network).
- * /assets/ files with a ?v= version: cache first (a new version has a new URL). Other /assets/ files: network first. Cross-origin requests are not touched. */
-// The push handler comes from notification.akdwk.in. app.js registers "/akdwk-sw.js?push=0" in browsers that hold no
-// push subscription for this site, so their worker never contacts that server. Without "?push=0" (people who
-// subscribed earlier, and workers registered before this change) push keeps working as before.
-if (new URL(self.location.href).searchParams.get('push') !== '0') {
-  try { importScripts('https://notification.akdwk.in/sdk/push-sw.js'); } catch (e) { /* push stays off if that host is unreachable; the app still works */ }
+ * /assets/ files with a ?v= version: cache first (a new version has a new URL). Other /assets/ files: network first. Cross-origin requests are not touched.
+ * This site no longer sends browser notifications. Earlier versions of this file loaded a push handler; this version
+ * has none, and it cancels any push subscription the browser still holds for this site (when it starts, and if a
+ * push arrives). It never asks for notification permission and contacts no notification server. Browsers that
+ * registered "/akdwk-sw.js?push=0" get this same file. */
+function dropPush() {
+  const pm = self.registration && self.registration.pushManager;
+  return pm ? pm.getSubscription().then(sub => sub && sub.unsubscribe()).catch(() => {}) : Promise.resolve();
 }
+self.addEventListener('push', event => { event.waitUntil(dropPush()); });
 
 const KT_CACHE = 'kt-app-v2';
 const OFFLINE_URL = '/offline.html';
@@ -18,8 +21,8 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('kt-app-') && k !== KT_CACHE).map(k => caches.delete(k))))
+  event.waitUntil(Promise.all([dropPush(), caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('kt-app-') && k !== KT_CACHE).map(k => caches.delete(k))))])
     .then(() => self.clients.claim()));
 });
 

@@ -52,10 +52,19 @@ window.ktCopy = copy; window.ktDownloadBlob = downloadBlob;
  * Sends exactly three events: page_view (address without ?query or #hash), tool_used (tool name) and
  * house_ad_click (tool + card name). No user ID, and nothing typed into a tool: a guard on the outgoing
  * hits drops every other event (Google's automatic "enhanced measurement" ones too) and strips query strings. */
-// One choice ("Allow" / "No thanks") covers Google Analytics and the Notification.AKDWK.in visit counter.
-const CONSENT_KEY = 'kt-consent';
+// The visitor's choice for Google Analytics ("granted" / "denied"). The old key "kt-consent" also covered a visit
+// counter that has been removed, so an earlier "Allow" there is not reused for GA (the box asks once more); an
+// earlier "No thanks" is kept.
+const CONSENT_KEY = 'kt-consent-ga';
 const GA_EVENTS = ['page_view', 'tool_used', 'house_ad_click', 'user_engagement'];
-function consentChoice() { try { return localStorage.getItem(CONSENT_KEY) || ''; } catch (e) { return ''; } }
+function consentChoice() {
+  try {
+    let v = localStorage.getItem(CONSENT_KEY) || '';
+    const old = localStorage.getItem('kt-consent');
+    if (old !== null) { if (!v && old === 'denied') { v = 'denied'; localStorage.setItem(CONSENT_KEY, v); } localStorage.removeItem('kt-consent'); }
+    return v;
+  } catch (e) { return ''; }
+}
 function ga(name, params) { try { if (window.ktGaOn && typeof window.gtag === 'function' && GA_EVENTS.includes(name)) window.gtag('event', name, params || {}); } catch (e) {} }
 function pageType() { const p = location.pathname; return p.startsWith('/tool/') ? 'tool' : p.startsWith('/convert/') ? 'converter' : p.startsWith('/category/') ? 'category' : p === '/' ? 'home' : 'page'; }
 function toolInfo() {
@@ -120,16 +129,6 @@ function gaStart() {
   s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(KT.ga.id);
   document.head.appendChild(s);
 }
-// Notification.AKDWK.in visit counter (sets no cookies, stores nothing in the browser). Its script is added only
-// after "Allow", as on akdwk.in; before that the browser never contacts notification.akdwk.in from a page.
-function aknStart() {
-  if (window.ktAknOn || !KT.akn || KT.embed) return;
-  window.ktAknOn = true;
-  const s = document.createElement('script'); s.async = true;
-  s.src = 'https://notification.akdwk.in/sdk/v1.js'; s.setAttribute('data-site-id', KT.akn);
-  document.head.appendChild(s);
-}
-function consentStart() { gaStart(); aknStart(); }
 function gaStop() {
   if (KT.ga) window['ga-disable-' + KT.ga.id] = true;
   const host = location.hostname.split('.');
@@ -139,29 +138,27 @@ function gaStop() {
   });
 }
 function consentBanner() {
-  if (document.getElementById('ktConsent') || (!KT.ga && !KT.akn)) return;
+  if (document.getElementById('ktConsent') || !KT.ga) return;
   const b = document.createElement('div');
   b.id = 'ktConsent'; b.className = 'kt-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie choice');
-  const what = KT.ga ? 'Google Analytics cookies and our own visit counter' : 'our own visit counter (it sets no cookies)';
-  b.innerHTML = '<p>May we use ' + what + ' to count page views and see which tools are used? Nothing you type in a tool is sent. '
+  b.innerHTML = '<p>May we use Google Analytics cookies to count page views and see which tools are used? Nothing you type in a tool is sent. '
     + '<a href="' + KT.url + '/privacy.php">Privacy policy</a></p>'
     + '<div class="kt-consent-btns"><button type="button" class="btn btn-ghost" data-consent="denied">No thanks</button>'
     + '<button type="button" class="btn btn-cta" data-consent="granted">Allow</button></div>';
   b.addEventListener('click', e => {
     const v = e.target.closest('[data-consent]'); if (!v) return;
-    const was = consentChoice();
     try { localStorage.setItem(CONSENT_KEY, v.dataset.consent); } catch (x) {}
     b.remove();
-    if (v.dataset.consent === 'granted') consentStart();
-    else if (was === 'granted') { gaStop(); location.reload(); }   // reload stops the scripts already running
+    if (v.dataset.consent === 'granted') gaStart();
+    else { const on = window.ktGaOn; gaStop(); if (on) location.reload(); }   // reload stops GA if it is already running
   });
   document.body.appendChild(b);
 }
 function wireConsent() {
   document.querySelectorAll('[data-cookie-settings]').forEach(x => x.addEventListener('click', consentBanner));
-  if ((!KT.ga && !KT.akn) || KT.embed) return;
+  if (!KT.ga || KT.embed) return;
   const choice = consentChoice();
-  if (choice === 'granted') consentStart(); else if (!choice) consentBanner();
+  if (choice === 'granted') gaStart(); else if (!choice) consentBanner();
   // tool_used: once per page, the first time the visitor works the tool (typing, choosing or pressing a button).
   const box = document.getElementById('toolMount') || document.getElementById('genConvert');
   if (box) { let used = false; const once = () => { if (used) return; used = true; ga('tool_used', toolInfo()); };
@@ -1351,16 +1348,22 @@ function wireInstall() {
     else if (ios) toast('On iPhone: tap the Share button, then “Add to Home Screen”.');
   }));
 }
-// The worker adds the notification.akdwk.in push handler only in browsers that already hold a push subscription
-// for this site (people who subscribed earlier keep getting notifications). Everyone else gets "?push=0": that
-// worker never contacts notification.akdwk.in. The check is local; it sends nothing. See akdwk-sw.js.
+// The worker gives the installable app and the offline page. This site sends no browser notifications: it never
+// asks for notification permission, and a push subscription left from an earlier version is cancelled here and in
+// the worker (akdwk-sw.js). Cancelling is local to the browser; nothing is sent to a notification server.
 function registerSW() {
   if (!('serviceWorker' in navigator) || !/^https:|^http:\/\/localhost/.test(location.href)) return;
   const url = (KT.url.replace(/^https?:\/\/[^/]+/, '') || '') + '/akdwk-sw.js';
-  window.addEventListener('load', async () => {
-    let subscribed = false;
-    try { const r = await navigator.serviceWorker.getRegistration(); subscribed = !!(r && r.pushManager && await r.pushManager.getSubscription()); } catch (e) {}
-    navigator.serviceWorker.register(url + (subscribed ? '' : '?push=0')).catch(() => {});
+  window.addEventListener('load', () => {
+    // A browser that already has the worker at this address would only fetch the new version at its own next check;
+    // ask for that check once, so an older worker with the push handler is replaced on this visit.
+    navigator.serviceWorker.register(url).then(r => {
+      let done = '1'; try { done = localStorage.getItem('kt-sw-nopush'); } catch (e) {}
+      if (!done && r.active && !r.installing && !r.waiting) r.update().then(() => { try { localStorage.setItem('kt-sw-nopush', '1'); } catch (e) {} }).catch(() => {});
+    }).catch(() => {});
+    navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => {
+      if (r.pushManager) r.pushManager.getSubscription().then(s => s && s.unsubscribe()).catch(() => {});
+    })).catch(() => {});
   });
 }
 
