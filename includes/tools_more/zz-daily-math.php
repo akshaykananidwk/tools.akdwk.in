@@ -945,4 +945,25 @@ $t[] = ['slug' => 'resistors-in-series-parallel-calculator', 'cat' => 'student',
   'tests' => [[['t' => '100, 220, 330'], [0 => 56.8966, 1 => 650, 2 => 3]], [['t' => '100 100'], [0 => 50, 1 => 200]], [['t' => '6, 3'], [0 => 2, 1 => 9]]],
 ];
 
+/* ---------------- triangle area (base × height) — Search Console: "triangle area formula" ---------------- */
+$t[] = ['slug' => 'triangle-area-calculator', 'cat' => 'student', 'type' => 'calc', 'icon' => 'triangle',
+  'en' => 'Triangle Area Calculator (½ × Base × Height)',
+  'de' => 'Find the area of any triangle from its base and height with the formula ½ × b × h, plus the area of a right triangle and an equilateral triangle from one side.',
+  'kw' => ['triangle area formula', 'area of triangle calculator', 'triangle area calculator', 'half base times height', 'area of right triangle', 'area of equilateral triangle'],
+  'in' => [
+    ['k' => 'b', 'en' => 'Base', 'v' => 10, 'u' => 'cm'],
+    ['k' => 'h', 'en' => 'Height (perpendicular to the base)', 'v' => 6, 'u' => 'cm'],
+    ['k' => 's', 'en' => 'Side of an equilateral triangle (optional)', 'v' => 5, 'u' => 'cm'],
+  ],
+  'out' => [
+    ['en' => 'Area of the triangle', 'f' => '0.5 * v.b * v.h', 'u' => 'sq units', 'big' => 1],
+    ['en' => 'Hypotenuse if it is a right triangle', 'f' => 'sqrt(v.b * v.b + v.h * v.h)', 'u' => 'units'],
+    ['en' => 'Perimeter if it is a right triangle', 'f' => 'v.b + v.h + sqrt(v.b * v.b + v.h * v.h)', 'u' => 'units'],
+    ['en' => 'Area of an equilateral triangle with that side', 'f' => 'sqrt(3) / 4 * v.s * v.s', 'u' => 'sq units'],
+  ],
+  'how_en' => 'Area = ½ × base × height, where the height is the perpendicular distance from the base to the opposite corner. For a right triangle the two shorter sides are the base and height. For an equilateral triangle with side a, area = (√3 ÷ 4) × a². If you know all three sides but not the height, use the Heron\'s formula calculator.',
+  'faq' => [['What is the formula for the area of a triangle?', 'Area = ½ × base × height. For example, a triangle with a 10 cm base and 6 cm height has an area of 30 cm².']],
+  'tests' => [[['b' => 10, 'h' => 6, 's' => 5], [0 => 30, 1 => 11.6619, 2 => 27.6619, 3 => 10.8253]], [['b' => 3, 'h' => 4, 's' => 2], [0 => 6, 1 => 5, 2 => 12, 3 => 1.7321]]],
+];
+
 return ['tools' => $t];

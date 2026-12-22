@@ -212,6 +212,8 @@ function kt_seo_title(array $t): string {
         'emi-calculator' => 'EMI Calculator – Loan EMI, Interest & Schedule, Free',
         'invoice-generator' => 'GST Invoice Generator – Free Bill Format, Download PDF',
         'quotation-generator' => 'Quotation Generator – Free Quotation Format (PDF)',
+        'gujarati-hindi-number-converter' => 'English to Gujarati Numbers Converter (and Hindi Numerals)',
+        'typing-test' => 'Typing Test – Check Your Typing Speed (WPM) Free, 1–5 Min',
         'govt-job-age-limit-calculator' => 'Govt Job Age Calculator (UPSC, SSC) – Age Limit & Relaxation',
     ];
     if (isset($fixed[$t['slug']])) return $fixed[$t['slug']];

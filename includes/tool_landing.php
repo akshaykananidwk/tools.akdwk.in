@@ -97,6 +97,20 @@ function kt_tool_landing(string $slug): ?array {
             ['Which date is used to calculate age for government jobs?', 'The cut-off date printed in the recruitment notification — for UPSC CSE 2026 and SSC CGL 2026 it is 1 August 2026. It is not the date you fill in the form.'],
         ],
     ],
+    'typing-test' => [
+        'updated' => '2026-12-22',
+        'sections' => [
+            ['How the typing test works', '<p>Choose a 1, 2 or 5 minute test and start typing the passage shown. The timer starts with your first key. When time runs out you see your <b>speed in words per minute (WPM)</b>, your <b>accuracy</b> and the number of mistakes. One "word" is counted as 5 characters including spaces — the standard used by typing exams and job tests — so long and short words are treated fairly.</p>'],
+            ['What is a good typing speed?', '<ul class="list-disc ml-6 space-y-1"><li><b>Under 25 WPM</b> — beginner; you are probably looking at the keyboard.</li><li><b>25–40 WPM</b> — average for most people who type every day.</li><li><b>40–60 WPM</b> — good; comfortable for office and data-entry work.</li><li><b>60–80 WPM</b> — fast; typical of people who touch-type.</li><li><b>Above 80 WPM</b> — very fast.</li></ul><p class="mt-2">Accuracy matters as much as speed: most tests expect 90–95% or more, and many count your speed only after taking off the mistakes.</p>'],
+            ['Typing speed for government exams', '<p>Clerk, data-entry and stenographer posts often have a skill test. As a common example, the SSC CHSL typing test for LDC / JSA posts has asked for 35 words per minute in English or 30 in Hindi on a computer, while the Data Entry Operator skill test is measured in key depressions per hour instead. The speed, duration and rules for mistakes differ by exam and by year. Always check the official notification of your exam, then practise with the 5-minute test here, because longer tests show your real, steady speed.</p>'],
+            ['How to type faster', '<ul class="list-disc ml-6 space-y-1"><li><b>Learn touch typing</b> — keep your fingers on the home row (ASDF and JKL;) and use all ten fingers without looking down.</li><li><b>Go for accuracy first.</b> Speed comes by itself once you stop making mistakes and pressing Backspace.</li><li><b>Practise 10–15 minutes every day</b> rather than one long session a week.</li><li>Sit straight, keep wrists level and the screen at eye height.</li><li>Take the 1-minute test to warm up, then the 5-minute test to measure your real speed.</li></ul>'],
+            ['Example', '<p>If you type 1,250 characters (including spaces) in 5 minutes with 10 mistakes: gross speed = 1,250 ÷ 5 ÷ 5 = <b>50 WPM</b>. Net speed, after taking off 10 mistakes over 5 minutes, = 50 − 2 = <b>48 WPM</b>. Accuracy = (1,250 − 10) ÷ 1,250 = <b>99.2%</b>.</p>'],
+        ],
+        'faq' => [
+            ['How is WPM calculated?', 'WPM = (characters typed ÷ 5) ÷ minutes. Net WPM takes off the uncorrected mistakes per minute.'],
+            ['Is this typing test free?', 'Yes — free, no sign-up, and it works on a computer keyboard or a phone.'],
+        ],
+    ],
     'upsc-age-calculator' => [
         'updated' => '2026-11-28',
         'source' => ['UPSC Examination Notice No. 05/2026-CSE dated 04.02.2026 (Civil Services Preliminary Examination 2026)', 'https://www.upsc.gov.in/uploads/2026/05/Civil-Services-Preliminary-Examination-2026-Notice-E.pdf'],
