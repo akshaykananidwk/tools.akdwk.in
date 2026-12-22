@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Petrol Pump & Vehicle + Farmer & Agriculture tool pack. */
 
 // Shared area inputs (acre / hectare / vigha / guntha) and area-in-hectare expression.
@@ -268,7 +269,7 @@ return [
      'dg' => 'એક્સ-શોરૂમ કિંમત, RTO રોડ ટેક્સ %, વીમો અને અન્ય ચાર્જ પરથી નવી કાર કે બાઇકની ઓન-રોડ કિંમત ગણો.',
      'in' => [
        ['k' => 'ex', 'en' => 'Ex-showroom price', 'gu' => 'એક્સ-શોરૂમ કિંમત', 'v' => 800000, 'u' => '₹'],
-       ['k' => 'rto', 'en' => 'Road tax (as per your state RTO)', 'gu' => 'રોડ ટેક્સ (રાજ્યના RTO મુજબ)', 'v' => 6, 'u' => '%'],
+       ['k' => 'rto', 'en' => 'Road tax (as per your state RTO)', 'gu' => 'રોડ ટેક્સ (રાજ્યના RTO મુજબ)', 'v' => kt_rate('road_tax_gujarat.car'), 'u' => '%'],
        ['k' => 'reg', 'en' => 'Registration, number plate & other RTO fees', 'gu' => 'રજિસ્ટ્રેશન, નંબર પ્લેટ અને અન્ય RTO ફી', 'v' => 3500, 'u' => '₹'],
        ['k' => 'ins', 'en' => 'Insurance premium', 'gu' => 'વીમા પ્રીમિયમ', 'v' => 38000, 'u' => '₹'],
        ['k' => 'acc', 'en' => 'Accessories, FASTag, extended warranty', 'gu' => 'એસેસરીઝ, FASTag, એક્સ્ટેન્ડેડ વોરંટી', 'v' => 15000, 'u' => '₹'],
@@ -1110,7 +1111,7 @@ return [
        ['k' => 'me', 'en' => 'Motor efficiency', 'gu' => 'મોટર કાર્યક્ષમતા', 'v' => 85, 'u' => '%'],
        ['k' => 'h', 'en' => 'Running hours per day', 'gu' => 'રોજ ચાલવાના કલાક', 'v' => 8, 'u' => 'hours', 'u_gu' => 'કલાક'],
        ['k' => 'd', 'en' => 'Days', 'gu' => 'દિવસ', 'v' => 30],
-       ['k' => 'tar', 'en' => 'Rate per unit (metered)', 'gu' => 'યુનિટ દીઠ દર (મીટર)', 'v' => 0.6, 'u' => '₹'],
+       ['k' => 'tar', 'en' => 'Rate per unit (metered)', 'gu' => 'યુનિટ દીઠ દર (મીટર)', 'v' => kt_rate('power_agri.rate'), 'u' => '₹'],
      ],
      'out' => [
        ['en' => 'Units consumed', 'gu' => 'વપરાયેલા યુનિટ', 'f' => 'v.me ? v.hp * 0.746 / (v.me / 100) * v.h * v.d : 0', 'fmt' => 'num', 'd' => 0, 'u' => 'kWh', 'big' => 1],

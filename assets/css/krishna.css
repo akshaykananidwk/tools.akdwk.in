@@ -205,3 +205,18 @@ body {
 [data-theme="dark"] .hads-cta { color: #5eead4; }
 .hads-host { font-weight: 400; opacity: .7; }
 @media (max-width: 480px) { .hads-link { padding-right: 0; padding-top: 6px; } }
+
+/* Cookie choice for Google Analytics (shown only when a GA4 ID is set; fixed, so nothing on the page moves) */
+.kt-consent { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 76px; max-width: 520px; margin: 0 auto;
+  background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+.kt-consent a { color: var(--peacock-teal); text-decoration: underline; }
+.kt-consent-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.kt-consent-btns .btn { padding: .45rem 1rem; }
+@media (min-width: 768px) { .kt-consent { bottom: 20px; left: 20px; right: auto; } }
+
+/* "Rates used in this tool" box (includes/rates.php) */
+.rates-box .rates-item + .rates-item { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+.rates-box a { text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+.rates-box .rates-warn { color: #b45309; font-weight: 600; }
+[data-theme="dark"] .rates-box .rates-warn { color: #fbbf24; }

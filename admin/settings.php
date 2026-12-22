@@ -23,6 +23,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (($_POST['form'] ?? '') === 'logo') {
             $flash = admin_save_logo();
         } else {
+            $gaErr = '';
+            if (array_key_exists('ga_id', $_POST)) {
+                $_POST['ga_id'] = strtoupper(trim((string) $_POST['ga_id']));
+                if ($_POST['ga_id'] !== '' && !preg_match('/^G-[A-Z0-9]{4,20}$/', $_POST['ga_id'])) {
+                    $gaErr = ' GA4 Measurement ID not saved: it must look like G-XXXXXXXXXX (Admin → Data streams in Google Analytics).';
+                    unset($_POST['ga_id']);
+                }
+            }
             foreach ($textKeys as $k) {
                 if (array_key_exists($k, $_POST)) set_setting($k, trim((string) $_POST[$k]));
             }
@@ -35,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $lang = ($_POST['default_lang'] ?? 'gu') === 'en' ? 'en' : 'gu';
             set_setting('default_lang', $lang);
             activity_log((int) current_user()['id'], 'admin_settings_update', '');
-            $flash = 'Settings saved.';
+            $flash = 'Settings saved.' . $gaErr;
         }
     } catch (Throwable $e) {
         kt_error_log('admin settings: ' . $e->getMessage());
@@ -106,7 +114,8 @@ admin_head('Settings');
     <div class="grid sm:grid-cols-2 gap-3">
       <div><label class="kt-label text-xs">Site name</label><input name="site_name" class="kt-input !py-1.5" value="<?= e(sv('site_name', 'Krishna Tools')) ?>"></div>
       <div><label class="kt-label text-xs">Site URL</label><input name="site_url" class="kt-input !py-1.5" value="<?= e(sv('site_url', defined('SITE_URL') ? SITE_URL : '')) ?>"></div>
-      <div><label class="kt-label text-xs">Google Analytics ID</label><input name="ga_id" class="kt-input !py-1.5" value="<?= e(sv('ga_id')) ?>" placeholder="G-XXXXXXX"></div>
+      <div><label class="kt-label text-xs">GA4 Measurement ID (Google Analytics loads only after a visitor clicks “Allow”)</label><input name="ga_id" class="kt-input !py-1.5" value="<?= e(sv('ga_id')) ?>" placeholder="G-XXXXXXXXXX" pattern="[Gg]-[A-Za-z0-9]{4,20}" title="Looks like G-XXXXXXXXXX">
+        <p class="text-[11px] opacity-70 mt-1">Sends only: page views (address without ?query), “tool used” (tool name) and house-ad clicks (tool + card name). In Google Analytics → Admin → Data streams → Enhanced measurement, switch off Outbound clicks, Site search, Form interactions, Video and File downloads.</p></div>
       <div><label class="kt-label text-xs">Search Console verification code (content of the google-site-verification meta tag)</label><input name="gsc_verify" class="kt-input !py-1.5" value="<?= e(sv('gsc_verify')) ?>" placeholder="abc123…"></div>
       <div class="md:col-span-2 p-3 rounded-lg border" style="border-color:var(--border)">
         <div class="font-semibold text-sm mb-1">Captcha on login, registration, forgot password / OTP and contact forms</div>

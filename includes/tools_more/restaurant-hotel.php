@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Restaurant & Cafe + Hotel & Guest House tool pack. */
 return [
   'cats' => [
@@ -41,7 +42,7 @@ return [
        ['k' => 'pack', 'en' => 'Packaging / serving cost', 'gu' => 'પેકિંગ / પીરસવાનો ખર્ચ', 'v' => 8, 'u' => '₹'],
        ['k' => 'over', 'en' => 'Overhead per plate (gas, staff, rent share)', 'gu' => 'પ્રતિ પ્લેટ બીજો ખર્ચ (ગેસ, સ્ટાફ, ભાડું)', 'v' => 35, 'u' => '₹'],
        ['k' => 'margin', 'en' => 'Profit margin on selling price', 'gu' => 'વેચાણ ભાવ પર નફો', 'v' => 30, 'u' => '%'],
-       ['k' => 'gst', 'en' => 'GST rate', 'gu' => 'GST દર', 'v' => 5, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST rate', 'gu' => 'GST દર', 'v' => kt_rate('gst_restaurant.rate'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Menu price incl. GST (rounded to ₹5)', 'gu' => 'GST સાથે મેનુ ભાવ (₹5 માં રાઉન્ડ)', 'f' => 'v.margin < 100 ? ceil((v.ing + v.pack + v.over) / (1 - v.margin / 100) * (1 + v.gst / 100) / 5) * 5 : 0', 'fmt' => 'inr', 'big' => 1],
@@ -320,7 +321,7 @@ return [
        ['k' => 'price', 'en' => 'Order value (menu price)', 'gu' => 'ઓર્ડર રકમ (મેનુ ભાવ)', 'v' => 300, 'u' => '₹'],
        ['k' => 'disc', 'en' => 'Discount funded by you', 'gu' => 'તમે આપેલું ડિસ્કાઉન્ટ', 'v' => 10, 'u' => '%'],
        ['k' => 'comm', 'en' => 'App commission', 'gu' => 'એપ કમિશન', 'v' => 25, 'u' => '%'],
-       ['k' => 'cgst', 'en' => 'GST on commission', 'gu' => 'કમિશન પર GST', 'v' => 18, 'u' => '%'],
+       ['k' => 'cgst', 'en' => 'GST on commission', 'gu' => 'કમિશન પર GST', 'v' => kt_rate('gst_services.rate'), 'u' => '%'],
        ['k' => 'pg', 'en' => 'Payment gateway fee', 'gu' => 'પેમેન્ટ ગેટવે ફી', 'v' => 2, 'u' => '%'],
        ['k' => 'pack', 'en' => 'Packaging cost (yours)', 'gu' => 'પેકિંગ ખર્ચ (તમારો)', 'v' => 15, 'u' => '₹'],
        ['k' => 'food', 'en' => 'Food cost of the order', 'gu' => 'ઓર્ડરનો સામગ્રી ખર્ચ', 'v' => 100, 'u' => '₹'],
@@ -1083,9 +1084,9 @@ return [
        ['k' => 'tariff', 'en' => 'Room tariff per night', 'gu' => 'એક રાતનું રૂમ ભાડું', 'v' => 3000, 'u' => '₹'],
        ['k' => 'nights', 'en' => 'Nights', 'gu' => 'રાત', 'v' => 2],
        ['k' => 'rooms', 'en' => 'Rooms', 'gu' => 'રૂમ', 'v' => 2],
-       ['k' => 'slab', 'en' => 'Slab limit per night (check current rule)', 'gu' => 'એક રાતની સ્લેબ મર્યાદા (હાલનો નિયમ તપાસો)', 'v' => 7500, 'u' => '₹'],
-       ['k' => 'low', 'en' => 'GST at or below slab', 'gu' => 'સ્લેબ સુધી GST', 'v' => 5, 'u' => '%'],
-       ['k' => 'high', 'en' => 'GST above slab', 'gu' => 'સ્લેબથી વધુ પર GST', 'v' => 18, 'u' => '%'],
+       ['k' => 'slab', 'en' => 'Tariff limit per room per night', 'v' => kt_rate('gst_hotel.limit'), 'u' => '₹'],
+       ['k' => 'low', 'en' => 'GST at or below slab', 'gu' => 'સ્લેબ સુધી GST', 'v' => kt_rate('gst_hotel.low'), 'u' => '%'],
+       ['k' => 'high', 'en' => 'GST above slab', 'gu' => 'સ્લેબથી વધુ પર GST', 'v' => kt_rate('gst_hotel.high'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Total payable', 'gu' => 'કુલ ચૂકવવાના', 'f' => 'v.tariff * v.nights * v.rooms * (1 + (v.tariff <= v.slab ? v.low : v.high) / 100)', 'fmt' => 'inr', 'big' => 1],

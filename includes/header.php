@@ -21,7 +21,7 @@ if (empty($page_robots) || stripos((string) $page_robots, 'noindex') === false) 
 $og       = $page_og    ?? (SITE_URL . '/assets/img/logo/og.png');
 $fest     = festival_theme();
 $user     = current_user();
-$gaId     = setting('ga_id', defined('GA_ID') ? GA_ID : '');
+$gaId     = kt_ga_id();
 ?><!DOCTYPE html>
 <html lang="en-IN" data-theme="light">
 <head>
@@ -110,12 +110,12 @@ $orgLd = json_encode(['@context' => 'https://schema.org', '@graph' => [
 <?php if (($cleanPath ?? '/') === '/'): // Organization + WebSite belong on the home page only ?>
 <script type="application/ld+json"><?= $orgLd ?></script>
 <?php endif; ?>
-<?php if ($gaId): ?>
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?= e($gaId) ?>"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','<?= e($gaId) ?>');</script>
+<?php if ($gaId): // Google Analytics 4 is loaded by app.js only after the visitor clicks "Allow" (see gaStart) ?>
+<script>KT.ga = <?= json_encode(['id' => $gaId, 'title' => str_starts_with((string) ($cleanPath ?? ''), '/search') ? 'Search Tools — ' . brand_name() : $title], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <?php endif; ?>
-<!-- Notification.AKDWK.in: analytics -->
-<script src="https://notification.akdwk.in/sdk/v1.js" data-site-id="01m502jvh51tdcjbd8ndhn2fsa" defer></script>
+<?php if (kt_akn_site() !== ''): // Notification.AKDWK.in visit counter: app.js adds its script only after "Allow" (see aknStart), as on akdwk.in ?>
+<script>KT.akn = <?= json_encode(kt_akn_site()) ?>;</script>
+<?php endif; ?>
 <?= $extra_head ?? '' ?>
 <?php
 // BreadcrumbList for every page that shows a breadcrumb, unless the page already outputs one.

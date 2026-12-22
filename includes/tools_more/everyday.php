@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Everyday calculators people search for daily. */
 
 $dow = "['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']";
@@ -444,7 +445,7 @@ return [
      'kw' => ['kvp calculator', 'kisan vikas patra calculator', 'kvp maturity period', 'kvp interest rate 2026', 'post office money double scheme'],
      'in' => [
        ['k' => 'a', 'en' => 'Amount invested', 'v' => 100000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'Interest rate (p.a., compounded yearly)', 'v' => 7.5, 'u' => '%'],
+       ['k' => 'r', 'en' => 'Interest rate (p.a., compounded yearly)', 'v' => kt_rate('small_savings.kvp'), 'u' => '%'],
        ['k' => 'd', 'en' => 'Date of investment', 'v' => 'today', 't' => 'date'],
      ],
      'out' => [
@@ -460,7 +461,7 @@ return [
      'kw' => ['nsc calculator', 'national savings certificate calculator', 'nsc interest rate', 'nsc maturity value', 'post office nsc'],
      'in' => [
        ['k' => 'a', 'en' => 'Amount invested', 'v' => 100000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'Interest rate (compounded yearly)', 'v' => 7.7, 'u' => '%'],
+       ['k' => 'r', 'en' => 'Interest rate (compounded yearly)', 'v' => kt_rate('small_savings.nsc'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Maturity value after 5 years', 'f' => 'v.a*pow(1 + v.r/100, 5)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],

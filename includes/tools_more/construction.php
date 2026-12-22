@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Contractor & Construction tool pack. */
 
 // Nominal mix: sand part for the chosen grade (aggregate = 2 × sand part, cement = 1).
@@ -786,9 +787,9 @@ return [
      'dg' => 'GST, રિટેન્શન રકમ, TDS અને એડવાન્સ કપાત પછી કોન્ટ્રાક્ટર બિલમાં ચોખ્ખી ચૂકવવાની રકમ શોધો.',
      'in' => [
        ['k' => 'g', 'en' => 'Gross work value (before GST)', 'gu' => 'કામની કુલ રકમ (GST પહેલાં)', 'v' => 500000, 'u' => '₹'],
-       ['k' => 'gst', 'en' => 'GST rate', 'gu' => 'GST દર', 'v' => 18, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST rate', 'gu' => 'GST દર', 'v' => kt_rate('gst.default'), 'u' => '%'],
        ['k' => 'ret', 'en' => 'Retention', 'gu' => 'રિટેન્શન', 'v' => 5, 'u' => '%'],
-       ['k' => 'tds', 'en' => 'TDS rate', 'gu' => 'TDS દર', 'v' => 1, 'u' => '%'],
+       ['k' => 'tds', 'en' => 'TDS rate', 'gu' => 'TDS દર', 'v' => kt_rate('tds.contractor'), 'u' => '%'],
        ['k' => 'adv', 'en' => 'Advance recovery', 'gu' => 'એડવાન્સ કપાત', 'v' => 50000, 'u' => '₹'],
        ['k' => 'oth', 'en' => 'Other deductions (material, penalty)', 'gu' => 'બીજી કપાત (મટીરિયલ, દંડ)', 'v' => 0, 'u' => '₹'],
      ],
@@ -1078,8 +1079,8 @@ return [
      'in' => [
        ['k' => 'val', 'en' => 'Agreement (deal) value', 'gu' => 'દસ્તાવેજ (સોદા) કિંમત', 'v' => 4000000, 'u' => '₹'],
        ['k' => 'jan', 'en' => 'Jantri / guideline value', 'gu' => 'જંત્રી / સરકારી કિંમત', 'v' => 3500000, 'u' => '₹'],
-       ['k' => 'sd', 'en' => 'Stamp duty rate', 'gu' => 'સ્ટેમ્પ ડ્યુટી દર', 'v' => 4.9, 'u' => '%'],
-       ['k' => 'rg', 'en' => 'Registration fee rate', 'gu' => 'રજિસ્ટ્રેશન ફી દર', 'v' => 1, 'u' => '%'],
+       ['k' => 'sd', 'en' => 'Stamp duty rate', 'gu' => 'સ્ટેમ્પ ડ્યુટી દર', 'v' => kt_rate('stamp_gujarat.stamp'), 'u' => '%'],
+       ['k' => 'rg', 'en' => 'Registration fee rate', 'gu' => 'રજિસ્ટ્રેશન ફી દર', 'v' => kt_rate('stamp_gujarat.reg'), 'u' => '%'],
        ['k' => 'cap', 'en' => 'Registration fee cap (0 = no cap)', 'gu' => 'રજિસ્ટ્રેશન ફી મર્યાદા (0 = મર્યાદા નહીં)', 'v' => 0, 'u' => '₹'],
        ['k' => 'oth', 'en' => 'Advocate / document charges', 'gu' => 'વકીલ / દસ્તાવેજ ખર્ચ', 'v' => 15000, 'u' => '₹'],
      ],

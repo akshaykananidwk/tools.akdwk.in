@@ -1,5 +1,6 @@
 <?php
 /** KRISHNA TOOLS — shop, retail, office, HR, payroll, real estate & small business pack (batch 2, Dec 2026). */
+require_once __DIR__ . '/../rates.php';   // PF, ESI, GST and RBI rates live in includes/rates.php
 
 // Numbers typed one per line (commas inside a number are ignored, minus signs kept).
 $L = static fn(string $k): string => 'String(v.' . $k . ').split(/[\s;|]+/).map(function(s){return parseFloat(s.replace(/[^0-9.\-]/g,""))}).filter(function(x){return !isNaN(x)})';
@@ -63,12 +64,14 @@ $SGP = '(v.s * v.gm / 100)';
 // Shop setup
 $SET = '(function(){return ' . $LAST('list') . '.reduce(function(s,x){return s+x},0);})()';
 
-// PF
-$PFW = '(v.mode == 1 ? min(v.w, 15000) : v.w)';
-$EPS = 'round(min(min(v.w, 15000) * 0.0833, 1250))';
+// PF (wage ceiling, EPS share and its maximum from includes/rates.php)
+$PFC = kt_rate('epf.ceiling'); $PFCs = number_format($PFC); $EPSX = kt_rate('epf.eps_max'); $EDL = kt_rate('epf.edli') / 100; $ADM = kt_rate('epf.admin') / 100;
+$PFW = '(v.mode == 1 ? min(v.w, ' . $PFC . ') : v.w)';
+$EPS = 'round(min(min(v.w, ' . $PFC . ') * ' . (kt_rate('epf.eps') / 100) . ', ' . $EPSX . '))';
 
 // ESIC
-$ESC = '(v.w > 0 && v.w <= 21000)';
+$ESL = kt_rate('esic_limit.limit'); $ESLs = number_format($ESL); $ESE = kt_rate('esic_rates.employee'); $ESR = kt_rate('esic_rates.employer');
+$ESC = '(v.w > 0 && v.w <= ' . $ESL . ')';
 
 // Staff FTE
 $FTE = '(v.hpw > 0 ? v.oh * v.dw * v.sn / v.hpw : 0)';
@@ -668,7 +671,7 @@ return ['tools' => [
    'in' => [
      ['k' => 'a', 'en' => 'Transaction amount', 'v' => 10000, 'u' => '₹'],
      ['k' => 'mdr', 'en' => 'MDR / gateway fee', 'v' => 1.8, 'u' => '%'],
-     ['k' => 'g', 'en' => 'GST on the fee', 'v' => 18, 'u' => '%'],
+     ['k' => 'g', 'en' => 'GST on the fee', 'v' => kt_rate('gst_services.rate'), 'u' => '%'],
    ],
    'out' => [
      ['en' => 'Net amount you receive', 'f' => 'v.a - ' . $MDRF . ' * (1 + v.g / 100)', 'fmt' => 'inr', 'big' => 1],
@@ -693,7 +696,7 @@ return ['tools' => [
      ['k' => 'd', 'en' => 'Date goods / services accepted', 'v' => '2026-12-01', 't' => 'date'],
      ['k' => 'ag', 'en' => 'Agreed credit period (0 = no written agreement)', 'v' => 45, 'u' => 'days'],
      ['k' => 'pd', 'en' => 'Payment date', 'v' => '2027-03-31', 't' => 'date'],
-     ['k' => 'br', 'en' => 'RBI bank rate (enter the current rate)', 'v' => 6.5, 'u' => '%'],
+     ['k' => 'br', 'en' => 'RBI bank rate (' . kt_rate('rbi_msme.bank_rate') . '% from 4 Dec 2026; change it if RBI revises it)', 'v' => kt_rate('rbi_msme.bank_rate'), 'u' => '%'],
    ],
    'out' => [
      ['en' => 'Interest payable', 'f' => $MSI, 'fmt' => 'inr', 'big' => 1],
@@ -703,7 +706,7 @@ return ['tools' => [
      ['en' => 'Total payable', 'f' => 'v.amt + ' . $MSI, 'fmt' => 'inr'],
    ],
    'how_en' => 'The buyer must pay within the agreed period, which cannot exceed 45 days from acceptance, or within 15 days if there is no written agreement. After that, interest = amount × ((1 + 3 × bank rate ÷ 12)^(months late) − 1), compounded monthly. This is an estimate; part months are counted proportionally.',
-   'tests' => [[[], [0 => 8109.38, 2 => 75, 3 => 19.5, 4 => 208109.38]],
+   'tests' => [[[], [0 => 7793.93, 2 => 75, 3 => 18.75, 4 => 207793.93]],
                [['amt' => 50000, 'd' => '2026-06-01', 'ag' => 0, 'pd' => '2026-06-30', 'br' => 6], [0 => 343.82, 2 => 14]],
                [['pd' => '2027-01-10'], [0 => 0, 2 => 0]]],
   ],
@@ -897,11 +900,11 @@ return ['tools' => [
   // ───────────── HR & payroll ─────────────
   ['slug' => 'pf-contribution-calculator', 'cat' => 'tax', 'type' => 'calc', 'icon' => 'piggy-bank',
    'en' => 'PF Contribution Calculator – Employee & Employer Share (EPF, EPS)',
-   'de' => 'Split the monthly EPF contribution: employee 12%, employer EPS 8.33% (on wages up to ₹15,000) and employer EPF balance, plus EDLI and admin charges for total employer cost.',
+   'de' => 'Split the monthly EPF contribution: employee 12%, employer EPS 8.33% (on wages up to ₹' . $PFCs . ') and employer EPF balance, plus EDLI and admin charges for total employer cost.',
    'kw' => ['pf contribution calculator', 'employer pf contribution calculator', 'epf eps calculation', 'pf calculation formula', '12 percent pf calculation', 'pf deduction from salary calculator'],
    'in' => [
      ['k' => 'w', 'en' => 'Monthly basic + DA', 'v' => 25000, 'u' => '₹'],
-     ['k' => 'mode', 'en' => 'PF is paid on', 'v' => 1, 'opts' => [[1, 'Wage ceiling of ₹15,000'], [2, 'Full basic + DA']]],
+     ['k' => 'mode', 'en' => 'PF is paid on', 'v' => 1, 'opts' => [[1, 'Wage ceiling of ₹' . $PFCs], [2, 'Full basic + DA']]],
      ['k' => 'r', 'en' => 'PF rate', 'v' => 12, 'opts' => [[12, '12% (most establishments)'], [10, '10% (notified establishments)']]],
    ],
    'out' => [
@@ -909,14 +912,14 @@ return ['tools' => [
      ['en' => 'Employer share to EPS (pension)', 'f' => $EPS, 'fmt' => 'inr'],
      ['en' => 'Employer share to EPF', 'f' => $PFW . ' * v.r / 100 - ' . $EPS, 'fmt' => 'inr'],
      ['en' => 'Credited to EPF account each month', 'f' => $PFW . ' * v.r / 100 * 2 - ' . $EPS, 'fmt' => 'inr'],
-     ['en' => 'EDLI (0.5%, up to ₹15,000 wage)', 'f' => 'min(v.w, 15000) * 0.005', 'fmt' => 'inr'],
-     ['en' => 'Admin charges (0.5% of PF wages)', 'f' => $PFW . ' * 0.005', 'fmt' => 'inr'],
-     ['en' => 'Total employer cost', 'f' => $PFW . ' * v.r / 100 + min(v.w, 15000) * 0.005 + ' . $PFW . ' * 0.005', 'fmt' => 'inr'],
+     ['en' => 'EDLI (' . ($EDL * 100) . '%, up to ₹' . $PFCs . ' wage)', 'f' => 'min(v.w, ' . $PFC . ') * ' . $EDL, 'fmt' => 'inr'],
+     ['en' => 'Admin charges (' . ($ADM * 100) . '% of PF wages)', 'f' => $PFW . ' * ' . $ADM, 'fmt' => 'inr'],
+     ['en' => 'Total employer cost', 'f' => $PFW . ' * v.r / 100 + min(v.w, ' . $PFC . ') * ' . $EDL . ' + ' . $PFW . ' * ' . $ADM, 'fmt' => 'inr'],
    ],
-   'how_en' => 'Employee PF = rate × PF wages. The employer pays the same rate: 8.33% of wages up to ₹15,000 (at most ₹1,250) goes to the pension scheme (EPS) and the rest to EPF. EDLI is 0.5% of wages up to ₹15,000; admin charges are 0.5% of PF wages.',
-   'faq' => [['Why is ₹1,250 the maximum EPS?', 'EPS is 8.33% of wages capped at ₹15,000, which is ₹1,249.50 – rounded to ₹1,250. Any employer PF above this goes to the EPF account.']],
-   'tests' => [[[], [0 => 1800, 1 => 1250, 2 => 550, 3 => 2350, 4 => 75, 5 => 75, 6 => 1950]],
-               [['mode' => 2], [0 => 3000, 1 => 1250, 2 => 1750, 6 => 3200]],
+   'how_en' => 'Employee PF = rate × PF wages. The employer pays the same rate: 8.33% of wages up to ₹' . $PFCs . ' (at most ₹' . number_format($EPSX) . ') goes to the pension scheme (EPS) and the rest to EPF. EDLI is 0.5% of wages up to ₹' . $PFCs . '; admin charges are 0.5% of PF wages. The wage ceiling went up from ₹15,000 to ₹25,000 on 17 September 2026.',
+   'faq' => [['Why is ₹' . number_format($EPSX) . ' the maximum EPS?', 'EPS is 8.33% of wages capped at ₹' . $PFCs . ', which is ₹' . number_format($PFC * 0.0833, 2) . ' – rounded to ₹' . number_format($EPSX) . '. Any employer PF above this goes to the EPF account. Before 17 September 2026 the ceiling was ₹15,000 and the maximum ₹1,250.']],
+   'tests' => [[[], [0 => 3000, 1 => 2083, 2 => 917, 3 => 3917, 4 => 125, 5 => 125, 6 => 3250]],
+               [['mode' => 2, 'w' => 30000], [0 => 3600, 1 => 2083, 2 => 1517, 6 => 3875]],
                [['w' => 12000], [0 => 1440, 1 => 1000, 2 => 440, 6 => 1560]]],
   ],
 
@@ -928,10 +931,10 @@ return ['tools' => [
      ['k' => 'w', 'en' => 'Gross monthly wages', 'v' => 18000, 'u' => '₹'],
    ],
    'out' => [
-     ['en' => 'Employee ESI (0.75%)', 'f' => $ESC . ' ? v.w * 0.0075 : 0', 'fmt' => 'inr', 'big' => 1],
-     ['en' => 'Employer ESI (3.25%)', 'f' => $ESC . ' ? v.w * 0.0325 : 0', 'fmt' => 'inr'],
-     ['en' => 'Total ESI deposit', 'f' => $ESC . ' ? v.w * 0.04 : 0', 'fmt' => 'inr'],
-     ['en' => 'Coverage', 'f' => $ESC . ' ? "Covered under ESI (wages up to ₹21,000)" : (v.w > 21000 ? "Not covered – wages above ₹21,000" : "Enter gross wages")'],
+     ['en' => 'Employee ESI (' . $ESE . '%)', 'f' => $ESC . ' ? v.w * ' . ($ESE / 100) . ' : 0', 'fmt' => 'inr', 'big' => 1],
+     ['en' => 'Employer ESI (' . $ESR . '%)', 'f' => $ESC . ' ? v.w * ' . ($ESR / 100) . ' : 0', 'fmt' => 'inr'],
+     ['en' => 'Total ESI deposit', 'f' => $ESC . ' ? v.w * ' . (($ESE + $ESR) / 100) . ' : 0', 'fmt' => 'inr'],
+     ['en' => 'Coverage', 'f' => $ESC . ' ? "Covered under ESI (wages up to ₹' . $ESLs . ')" : (v.w > ' . $ESL . ' ? "Not covered – wages above ₹' . $ESLs . '" : "Enter gross wages")'],
    ],
    'how_en' => 'ESI applies when gross monthly wages are ₹21,000 or less (₹25,000 for persons with disability). Employee pays 0.75% and employer 3.25% of gross wages – 4% in total.',
    'faq' => [['What if salary goes above ₹21,000 mid-year?', 'Once covered, ESI continues till the end of that contribution period (April–September or October–March) even if wages rise above the limit.']],
