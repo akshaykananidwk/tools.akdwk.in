@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Electrician & Solar, CCTV and Computer tool pack. */
 $PH = ['k' => 'ph', 'en' => 'Supply', 'gu' => 'સપ્લાય', 'v' => 1, 'opts' => [[1, 'Single phase', 'સિંગલ ફેઝ'], [3, 'Three phase', 'થ્રી ફેઝ']]];
 $MAT = ['k' => 'mat', 'en' => 'Conductor', 'gu' => 'વાયરની ધાતુ', 'v' => 1, 'opts' => [[1, 'Copper', 'કોપર (તાંબુ)'], [2, 'Aluminium', 'એલ્યુમિનિયમ']]];
@@ -52,29 +53,40 @@ return [
 
     ['slug' => 'electricity-bill-calculator-slab-rate', 'cat' => 'electrician', 'type' => 'calc', 'icon' => 'receipt',
      'en' => 'Electricity Bill Calculator (Slab Rates)', 'gu' => 'લાઇટ બિલ કેલ્ક્યુલેટર (સ્લેબ દર)',
-     'de' => 'Estimate your monthly light bill from units consumed with your own slab rates, fuel charge, fixed charge and electricity duty.',
-     'dg' => 'વપરાયેલા યુનિટ પરથી તમારા સ્લેબ દર, ફ્યુઅલ ચાર્જ, ફિક્સ ચાર્જ અને વીજ ડ્યુટી સાથે માસિક લાઇટ બિલનો અંદાજ કાઢો.',
-     'in' => [
-       ['k' => 'units', 'en' => 'Units consumed', 'gu' => 'વપરાયેલા યુનિટ', 'v' => 250, 'u' => 'kWh', 'u_gu' => 'યુનિટ'],
-       ['k' => 's1', 'en' => 'Slab 1 up to', 'gu' => 'સ્લેબ 1 સુધી', 'v' => 50, 'u' => 'units', 'u_gu' => 'યુનિટ'],
-       ['k' => 'r1', 'en' => 'Slab 1 rate', 'gu' => 'સ્લેબ 1 દર', 'v' => 3.05, 'u' => '₹/unit', 'u_gu' => '₹/યુનિટ'],
-       ['k' => 's2', 'en' => 'Slab 2 up to', 'gu' => 'સ્લેબ 2 સુધી', 'v' => 200, 'u' => 'units', 'u_gu' => 'યુનિટ'],
-       ['k' => 'r2', 'en' => 'Slab 2 rate', 'gu' => 'સ્લેબ 2 દર', 'v' => 3.5, 'u' => '₹/unit', 'u_gu' => '₹/યુનિટ'],
-       ['k' => 'r3', 'en' => 'Rate above slab 2', 'gu' => 'સ્લેબ 2 પછીનો દર', 'v' => 5.2, 'u' => '₹/unit', 'u_gu' => '₹/યુનિટ'],
-       ['k' => 'fuel', 'en' => 'Fuel / FPPPA charge', 'gu' => 'ફ્યુઅલ / FPPPA ચાર્જ', 'v' => 2.5, 'u' => '₹/unit', 'u_gu' => '₹/યુનિટ'],
-       ['k' => 'fixed', 'en' => 'Fixed charge per month', 'gu' => 'માસિક ફિક્સ ચાર્જ', 'v' => 25, 'u' => '₹'],
-       ['k' => 'duty', 'en' => 'Electricity duty', 'gu' => 'વીજ ડ્યુટી', 'v' => 15, 'u' => '%'],
-     ],
-     'out' => [
-       ['en' => 'Estimated bill', 'gu' => 'અંદાજિત બિલ', 'f' => '(min(v.units, v.s1) * v.r1 + max(0, min(v.units, v.s2) - v.s1) * v.r2 + max(0, v.units - v.s2) * v.r3 + v.units * v.fuel) * (1 + v.duty / 100) + v.fixed', 'fmt' => 'inr', 'big' => 1],
-       ['en' => 'Energy charge', 'gu' => 'ઊર્જા ચાર્જ', 'f' => 'min(v.units, v.s1) * v.r1 + max(0, min(v.units, v.s2) - v.s1) * v.r2 + max(0, v.units - v.s2) * v.r3', 'fmt' => 'inr'],
-       ['en' => 'Fuel charge', 'gu' => 'ફ્યુઅલ ચાર્જ', 'f' => 'v.units * v.fuel', 'fmt' => 'inr'],
-       ['en' => 'Electricity duty', 'gu' => 'વીજ ડ્યુટી', 'f' => '(min(v.units, v.s1) * v.r1 + max(0, min(v.units, v.s2) - v.s1) * v.r2 + max(0, v.units - v.s2) * v.r3 + v.units * v.fuel) * v.duty / 100', 'fmt' => 'inr'],
-       ['en' => 'Average cost per unit', 'gu' => 'યુનિટ દીઠ સરેરાશ ખર્ચ', 'f' => 'v.units ? ((min(v.units, v.s1) * v.r1 + max(0, min(v.units, v.s2) - v.s1) * v.r2 + max(0, v.units - v.s2) * v.r3 + v.units * v.fuel) * (1 + v.duty / 100) + v.fixed) / v.units : 0', 'fmt' => 'inr'],
-     ],
-     'how_en' => 'Units up to slab 1 are charged at rate 1, units between slab 1 and slab 2 at rate 2, the rest at rate 3. Fuel charge = units × fuel rate. Duty % is applied on energy + fuel charge, then the fixed charge is added.',
-     'how_gu' => 'સ્લેબ 1 સુધીના યુનિટ દર 1 થી, સ્લેબ 1 અને 2 વચ્ચેના યુનિટ દર 2 થી અને બાકીના દર 3 થી ગણાય. ફ્યુઅલ ચાર્જ = યુનિટ × ફ્યુઅલ દર. ઊર્જા + ફ્યુઅલ ચાર્જ પર ડ્યુટી % લાગે, પછી ફિક્સ ચાર્જ ઉમેરાય.',
-     'faq' => [['Where do I find my slab rates?', 'They are printed on the back of your electricity bill or on your power company\'s website. Rates change from time to time, so enter the current ones — the defaults are only an example.', 'મારા સ્લેબ દર ક્યાંથી મળે?', 'લાઇટ બિલની પાછળ અથવા વીજ કંપનીની વેબસાઇટ પર છાપેલા હોય છે. દર સમયાંતરે બદલાય છે, તેથી હાલના દર નાખો — ડિફોલ્ટ ફક્ત ઉદાહરણ છે.'], ['Is my bill billed monthly or every two months?', 'Many residential meters are read every two months. In that case enter the two-month units and double the slab limits and the fixed charge.', 'બિલ મહિને આવે કે બે મહિને?', 'ઘણા ઘરના મીટર બે મહિને રીડ થાય છે. ત્યારે બે મહિનાના યુનિટ નાખો અને સ્લેબ મર્યાદા તથા ફિક્સ ચાર્જ બમણા કરો.']]],
+     'de' => 'Estimate your monthly light bill from units consumed with slab rates, fixed charge, fuel charge (FPPAS) and electricity duty – filled in with the current Gujarat (DGVCL, MGVCL, PGVCL, UGVCL) home tariff.',
+     'in' => (function () { $p = kt_rates()['power_gujarat']['v']; return [
+       ['k' => 'units', 'en' => 'Units consumed in the month', 'v' => 250, 'u' => 'kWh'],
+       ['k' => 's1', 'en' => 'Slab 1 up to', 'v' => $p['s1'], 'u' => 'units'],
+       ['k' => 'r1', 'en' => 'Slab 1 rate', 'v' => $p['r1'], 'u' => '₹/unit'],
+       ['k' => 's2', 'en' => 'Slab 2 up to', 'v' => $p['s2'], 'u' => 'units'],
+       ['k' => 'r2', 'en' => 'Slab 2 rate', 'v' => $p['r2'], 'u' => '₹/unit'],
+       ['k' => 's3', 'en' => 'Slab 3 up to', 'v' => $p['s3'], 'u' => 'units'],
+       ['k' => 'r3', 'en' => 'Slab 3 rate', 'v' => $p['r3'], 'u' => '₹/unit'],
+       ['k' => 'r4', 'en' => 'Rate above slab 3', 'v' => $p['r4'], 'u' => '₹/unit'],
+       ['k' => 'fixed', 'en' => 'Fixed charge per month (by sanctioned load)', 'v' => $p['fixed'], 'u' => '₹'],
+       ['k' => 'fuel', 'en' => 'Fuel charge (FPPAS) per unit', 'v' => $p['fuel'], 'u' => '₹/unit'],
+       ['k' => 'fp', 'en' => 'Extra FPPAS % (on energy + fuel + fixed)', 'v' => $p['fuel_pct'], 'u' => '%'],
+       ['k' => 'duty', 'en' => 'Electricity duty (15% city, 7.5% village)', 'v' => $p['duty'], 'u' => '%'],
+     ]; })(),
+     'out' => (function () {
+       $E = '(min(v.units, v.s1) * v.r1 + max(0, min(v.units, v.s2) - v.s1) * v.r2 + max(0, min(v.units, v.s3) - v.s2) * v.r3 + max(0, v.units - v.s3) * v.r4)';
+       $B = '(' . $E . ' + v.units * v.fuel + v.fixed)';
+       $T = $B . ' * (1 + v.fp / 100) * (1 + v.duty / 100)';
+       return [
+         ['en' => 'Estimated bill', 'f' => $T, 'fmt' => 'inr', 'big' => 1],
+         ['en' => 'Energy charge', 'f' => $E, 'fmt' => 'inr'],
+         ['en' => 'Fixed charge', 'f' => 'v.fixed', 'fmt' => 'inr'],
+         ['en' => 'Fuel charge (FPPAS)', 'f' => 'v.units * v.fuel', 'fmt' => 'inr'],
+         ['en' => 'Extra FPPAS', 'f' => $B . ' * v.fp / 100', 'fmt' => 'inr'],
+         ['en' => 'Electricity duty', 'f' => $B . ' * (1 + v.fp / 100) * v.duty / 100', 'fmt' => 'inr'],
+         ['en' => 'Average cost per unit', 'f' => 'v.units ? ' . $T . ' / v.units : 0', 'fmt' => 'inr'],
+       ]; })(),
+     'how_en' => 'Energy charge: units up to slab 1 at rate 1, the next units up to slab 2 at rate 2, then up to slab 3 at rate 3, the rest at rate 4. Fuel charge = units × FPPAS rate. The extra FPPAS % is added on energy + fuel + fixed charge, and electricity duty is charged on that total. Defaults are the Gujarat residential (RGP, urban) tariff for FY 2026-27 with a 2–4 kW load; Torrent Power and village (rural) connections have their own rates.',
+     'faq' => [['Where do I find my slab rates?', 'They are printed on your bill and on your power company\'s website. The defaults here are the GERC tariff for DGVCL, MGVCL, PGVCL and UGVCL homes; Torrent Power customers in Ahmedabad and Surat should enter Torrent\'s rates.'],
+               ['Is my bill billed monthly or every two months?', 'Many homes in Gujarat are billed every two months. The slabs are per month, so for a two-month bill enter half the units, then double the result.']],
+     'tests' => [[[], [0 => 1898.47, 1 => 950, 3 => 612.5, 4 => 63.34, 5 => 247.63]],
+                 [['units' => 300], [1 => 1210, 3 => 735]],
+                 [['units' => 40, 'fp' => 0, 'duty' => 0, 'fuel' => 0, 'fixed' => 0], [0 => 122]]]],
 
     ['slug' => 'appliance-power-consumption-calculator', 'cat' => 'electrician', 'type' => 'calc', 'icon' => 'plug-zap',
      'en' => 'Appliance Power Consumption & Cost Calculator', 'gu' => 'ઉપકરણ વીજ વપરાશ અને ખર્ચ કેલ્ક્યુલેટર',
@@ -732,7 +744,7 @@ return [
        ['k' => 'imp', 'en' => 'Units imported from grid', 'gu' => 'ગ્રિડથી લીધેલા યુનિટ', 'v' => 400, 'u' => 'units', 'u_gu' => 'યુનિટ'],
        ['k' => 'exp', 'en' => 'Units exported to grid', 'gu' => 'ગ્રિડને આપેલા યુનિટ', 'v' => 250, 'u' => 'units', 'u_gu' => 'યુનિટ'],
        ['k' => 'tariff', 'en' => 'Effective tariff per unit', 'gu' => 'યુનિટ દીઠ અસરકારક દર', 'v' => 7, 'u' => '₹'],
-       ['k' => 'exrate', 'en' => 'Rate paid for surplus units', 'gu' => 'વધારાના યુનિટનો મળતો ભાવ', 'v' => 2.25, 'u' => '₹'],
+       ['k' => 'exrate', 'en' => 'Rate paid for surplus units', 'gu' => 'વધારાના યુનિટનો મળતો ભાવ', 'v' => kt_rate('solar_gujarat.surplus'), 'u' => '₹'],
        ['k' => 'fixed', 'en' => 'Fixed charges', 'gu' => 'ફિક્સ ચાર્જ', 'v' => 50, 'u' => '₹'],
      ],
      'out' => [

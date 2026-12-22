@@ -238,7 +238,7 @@ return [
   'gst-calculator' => [
     'guide' => [
       'Enter the amount and choose inclusive or exclusive of GST.',
-      'Select the GST rate, such as 5%, 12%, 18% or 28%.',
+      'Select the GST rate: 5%, 18% or 40% (3% for gold and silver); 12% and 28% only for bills dated before 22 September 2025.',
       'Choose intra-state or inter-state supply.',
       'Read the tax split and the final total amount.',
     ],

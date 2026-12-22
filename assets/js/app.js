@@ -48,26 +48,115 @@ window.ktCopy = copy; window.ktDownloadBlob = downloadBlob;
 /* ---------- GA4 events (only when Google Analytics is set in Admin → Settings) ----------
    tool_use (first interaction with a tool), converter_use, copy_result, share, tool_download,
    search, embed_code_copy. Every event carries the tool slug and category where there is one. */
-function ga(name, params) { try { if (typeof window.gtag === 'function') window.gtag('event', name, Object.assign({ page_type: pageType(), embedded: !!KT.embed }, params || {})); } catch (e) {} }
-function pageType() { const p = location.pathname; return p.startsWith('/tool/') ? 'tool' : p.startsWith('/convert/') ? 'converter' : p.startsWith('/embed/') ? 'embed' : p.startsWith('/category/') ? 'category' : p === '/' ? 'home' : 'page'; }
-function toolInfo() { const m = document.getElementById('toolMount'); return m ? { tool_slug: m.dataset.slug, tool_category: m.dataset.cat || '' } : {}; }
-window.ktGa = ga;
-function wireGa() {
+/* ---------- Google Analytics 4 — loaded only after the visitor clicks "Allow" ----------
+ * Sends exactly three events: page_view (address without ?query or #hash), tool_used (tool name) and
+ * house_ad_click (tool + card name). No user ID, and nothing typed into a tool: a guard on the outgoing
+ * hits drops every other event (Google's automatic "enhanced measurement" ones too) and strips query strings. */
+const GA_KEY = 'kt-ga-consent';
+const GA_EVENTS = ['page_view', 'tool_used', 'house_ad_click', 'user_engagement'];
+function gaChoice() { try { return localStorage.getItem(GA_KEY) || ''; } catch (e) { return ''; } }
+function ga(name, params) { try { if (window.ktGaOn && typeof window.gtag === 'function' && GA_EVENTS.includes(name)) window.gtag('event', name, params || {}); } catch (e) {} }
+function pageType() { const p = location.pathname; return p.startsWith('/tool/') ? 'tool' : p.startsWith('/convert/') ? 'converter' : p.startsWith('/category/') ? 'category' : p === '/' ? 'home' : 'page'; }
+function toolInfo() {
   const m = document.getElementById('toolMount');
-  if (m) { let used = false; const once = () => { if (used) return; used = true; ga('tool_use', toolInfo()); };
-    ['input', 'change'].forEach(ev => m.addEventListener(ev, once, { capture: true }));
-    m.addEventListener('click', e => { if (e.target.closest('button,label,input[type=file]')) once(); }, { capture: true }); }
+  if (m) return { tool_name: m.dataset.name || m.dataset.slug, tool_slug: m.dataset.slug, tool_category: m.dataset.cat || '' };
   const c = document.getElementById('genConvert');
-  if (c) { let used = false; const once = () => { if (used) return; used = true; ga('converter_use', { conversion: (c.dataset.from || '') + '_to_' + (c.dataset.to || '') }); };
-    c.addEventListener('input', once, { capture: true }); c.addEventListener('change', once, { capture: true }); }
-  document.addEventListener('click', e => {
-    const b = e.target.closest('button,a'); if (!b) return;
-    const txt = (b.textContent || '').trim().toLowerCase();
-    if (b.matches('[data-embed-copy]')) { const t = document.getElementById('embedCode'); if (t) copy(t.value); ga('embed_code_copy', toolInfo()); return; }
-    if (b.matches('.gc-wa,.btn-wa') || /whatsapp/.test(txt)) ga('share', Object.assign({ method: 'whatsapp' }, toolInfo()));
-    else if (b.matches('.gc-copy') || /^copy/.test(txt)) ga('copy_result', toolInfo());
-    else if (/download|save png|save pdf/.test(txt)) ga('tool_download', toolInfo());
-  }, { capture: true });
+  if (c) { const h = document.querySelector('h1'); return { tool_name: (h ? h.textContent.trim() : '').slice(0, 100), tool_slug: 'convert/' + (c.dataset.from || '') + '-to-' + (c.dataset.to || ''), tool_category: 'converter' }; }
+  return {};
+}
+// One GA hit line ("v=2&tid=…&en=…&dl=…"): null to drop it, else the line with every address cut to origin + path.
+function gaCleanHit(line) {
+  const p = new URLSearchParams(line);
+  const en = p.get('en'); if (en && !GA_EVENTS.includes(en)) return null;
+  for (const k of ['dl', 'dr', 'ep.page_location', 'ep.page_referrer']) {
+    const v = p.get(k); if (!v) continue;
+    try { const u = new URL(v); p.set(k, k === 'dr' || k === 'ep.page_referrer' ? u.origin + '/' : u.origin + u.pathname); } catch (e) { p.delete(k); }
+  }
+  for (const k of [...p.keys()]) if (/^(ep|epn)\.(link_|file_|search_term|form_|video_|outbound)/.test(k)) p.delete(k);
+  return p.toString();
+}
+function gaGuard() {
+  const isHit = u => /^https:\/\/([a-z0-9-]+\.)*(google-analytics\.com|analytics\.google\.com)\/g\/collect/.test(String(u || ''));
+  const filter = (url, body) => {      // → [url, body] or null to send nothing
+    const q = url.indexOf('?'), head = q < 0 ? '' : url.slice(q + 1);
+    const top = gaCleanHit(head); if (top === null) return null;
+    let out = typeof body === 'string' ? body : '';
+    if (out) { out = out.split(/\r?\n/).map(gaCleanHit).filter(x => x !== null).join('\r\n'); if (!out && !new URLSearchParams(head).get('en')) return null; }
+    return [(q < 0 ? url : url.slice(0, q)) + '?' + top, out];
+  };
+  if (navigator.sendBeacon) {
+    const sb = navigator.sendBeacon.bind(navigator);
+    navigator.sendBeacon = (url, data) => {
+      if (!isHit(url)) return sb(url, data);
+      if (data != null && typeof data !== 'string') return true;   // a body we cannot read is not sent
+      const f = filter(String(url), data); return f ? sb(f[0], f[1] || undefined) : true;
+    };
+  }
+  const of = window.fetch && window.fetch.bind(window);
+  if (of) window.fetch = (input, init) => {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!isHit(url)) return of(input, init);
+    const body = init && init.body;
+    if (body != null && typeof body !== 'string') return Promise.resolve(new Response(null, { status: 204 }));
+    const f = filter(url, body); if (!f) return Promise.resolve(new Response(null, { status: 204 }));
+    return of(f[0], Object.assign({}, init, { body: f[1] || undefined }));
+  };
+}
+function gaStart() {
+  if (window.ktGaOn || !KT.ga || KT.embed) return;
+  window.ktGaOn = true;
+  gaGuard();
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  gtag('consent', 'default', { analytics_storage: 'granted', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  gtag('js', new Date());
+  const loc = location.origin + location.pathname;
+  let ref = ''; try { ref = document.referrer ? new URL(document.referrer).origin + '/' : ''; } catch (e) {}
+  gtag('config', KT.ga.id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false,
+    page_location: loc, page_referrer: ref, page_title: KT.ga.title || document.title });
+  gtag('event', 'page_view', { page_location: loc, page_referrer: ref, page_title: KT.ga.title || document.title, page_type: pageType() });
+  const s = document.createElement('script'); s.async = true;
+  s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(KT.ga.id);
+  document.head.appendChild(s);
+}
+function gaStop() {
+  if (KT.ga) window['ga-disable-' + KT.ga.id] = true;
+  const host = location.hostname.split('.');
+  document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => /^_ga/.test(n)).forEach(n => {
+    for (let i = 0; i < host.length - 1; i++) document.cookie = n + '=; Max-Age=0; path=/; domain=.' + host.slice(i).join('.');
+    document.cookie = n + '=; Max-Age=0; path=/';
+  });
+}
+function gaBanner() {
+  if (document.getElementById('ktConsent')) return;
+  const b = document.createElement('div');
+  b.id = 'ktConsent'; b.className = 'kt-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie choice');
+  b.innerHTML = '<p>May we use Google Analytics cookies to count page views and which tools are used? Nothing you type in a tool is sent. '
+    + '<a href="' + KT.url + '/privacy.php">Privacy policy</a></p>'
+    + '<div class="kt-consent-btns"><button type="button" class="btn btn-ghost" data-ga="denied">No thanks</button>'
+    + '<button type="button" class="btn btn-cta" data-ga="granted">Allow</button></div>';
+  b.addEventListener('click', e => {
+    const v = e.target.closest('[data-ga]'); if (!v) return;
+    const was = gaChoice();
+    try { localStorage.setItem(GA_KEY, v.dataset.ga); } catch (x) {}
+    b.remove();
+    if (v.dataset.ga === 'granted') gaStart();
+    else if (was === 'granted') { gaStop(); location.reload(); }
+  });
+  document.body.appendChild(b);
+}
+function wireGa() {
+  document.querySelectorAll('[data-cookie-settings]').forEach(x => x.addEventListener('click', gaBanner));
+  if (!KT.ga || KT.embed) return;
+  const choice = gaChoice();
+  if (choice === 'granted') gaStart(); else if (!choice) gaBanner();
+  // tool_used: once per page, the first time the visitor works the tool (typing, choosing or pressing a button).
+  const box = document.getElementById('toolMount') || document.getElementById('genConvert');
+  if (box) { let used = false; const once = () => { if (used) return; used = true; ga('tool_used', toolInfo()); };
+    ['input', 'change'].forEach(ev => box.addEventListener(ev, once, { capture: true }));
+    box.addEventListener('click', e => { if (e.target.closest('button,label,input[type=file]')) once(); }, { capture: true }); }
+  const ad = document.querySelector('[data-hads]');
+  if (ad) ad.addEventListener('click', e => { if (e.target.closest('a')) ga('house_ad_click', Object.assign(toolInfo(), { card_name: ad.dataset.hadsName || '', card_id: ad.dataset.hads })); });
 }
 
 /* ---------- Lazy CDN loader ---------- */
@@ -824,10 +913,12 @@ regCalc('mbps-convert', () => ({
 }));
 
 /* ================= BUSINESS CALCULATORS ================= */
-regCalc('gst-calc', () => ({
+// GST slabs come from includes/rates.php (data-opt); the fallback is the 22 Sep 2025 rate list.
+regCalc('gst-calc', (opt = {}) => ({
   title: 'GST', fields: [
     { k: 'amount', label: T('રકમ', 'Amount'), unit: '₹', type: 'number', val: 1000 },
-    { k: 'rate', label: 'GST %', type: 'select', val: '18', opts: [5, 12, 18, 28].map(x => ({ v: x, t: x + '%' })) },
+    { k: 'rate', label: 'GST %', type: 'select', val: String(opt.gstDef || 18), opts: (opt.gst || [5, 18, 40, 3, 1.5, 0.25]).map(x => ({ v: x, t: x + '%' }))
+        .concat((opt.gstOld || [12, 28]).map(x => ({ v: x, t: x + '% (old rate, before 22 Sep 2025)' }))) },
     { k: 'mode', label: T('પ્રકાર', 'Type'), type: 'select', val: 'excl', opts: [{ v: 'excl', t: T('GST વગર (ઉમેરો)', 'Exclusive (add)') }, { v: 'incl', t: T('GST સહિત (કાઢો)', 'Inclusive (extract)') }] },
     { k: 'inter', label: '', type: 'checkbox', cbLabel: T('આંતરરાજ્ય (IGST)', 'Inter-state (IGST)'), val: false },
   ],
@@ -906,18 +997,19 @@ regCalc('amc-calc', () => ({
     return [{ label: T('રિન્યુઅલ તારીખ', 'Renewal date'), value: d.toLocaleDateString('en-IN'), big: true }, { label: T('રિમાઇન્ડર', 'Reminder'), value: rem.toLocaleDateString('en-IN'), note: T('30 દિવસ પહેલા', '30 days before') }];
   },
 }));
-regCalc('salary-calc', () => ({
+// PF and ESI rates come from includes/rates.php (data-opt). ESI applies when monthly wages are up to the limit (inclusive).
+regCalc('salary-calc', (opt = {}) => ({
   title: T('સેલરી', 'Salary'), fields: [
     { k: 'ctc', label: T('વાર્ષિક CTC', 'Annual CTC'), unit: '₹', type: 'number', val: 360000 },
   ],
   compute: v => {
-    const m = v.ctc / 12;
-    const basic = m * 0.5, hra = basic * 0.4, pf = basic * 0.12, esi = m < 21000 ? m * 0.0075 : 0;
+    const m = v.ctc / 12, pfR = (opt.pf ?? 12) / 100, esiR = (opt.esi ?? 0.75) / 100, esiMax = opt.esiLimit ?? 21000;
+    const basic = m * 0.5, hra = basic * 0.4, pf = basic * pfR, esi = m <= esiMax ? m * esiR : 0;
     const net = m - pf - esi;
     return [
       { label: T('માસિક ગ્રોસ', 'Monthly gross'), value: '₹' + m.toFixed(0), big: true },
       { label: 'Basic', value: '₹' + basic.toFixed(0) }, { label: 'HRA', value: '₹' + hra.toFixed(0) },
-      { label: 'PF (12%)', value: '₹' + pf.toFixed(0) }, { label: 'ESI', value: '₹' + esi.toFixed(0) },
+      { label: 'PF (' + (pfR * 100) + '%)', value: '₹' + pf.toFixed(0) }, { label: 'ESI', value: '₹' + esi.toFixed(0) },
       { label: T('નેટ (ઇન-હેન્ડ)', 'Net (in-hand)'), value: '₹' + net.toFixed(0), big: true },
     ];
   },

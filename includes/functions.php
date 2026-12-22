@@ -53,6 +53,12 @@ function setting(string $key, $default = null) {
     return array_key_exists($key, $s) ? $s[$key] : $default;
 }
 
+/** GA4 Measurement ID from Admin → Settings ('' when empty or not a valid G- ID). Loaded only after visitor consent. */
+function kt_ga_id(): string {
+    $id = strtoupper(trim((string) setting('ga_id', defined('GA_ID') ? GA_ID : '')));
+    return preg_match('/^G-[A-Z0-9]{4,20}$/', $id) ? $id : '';
+}
+
 function set_setting(string $key, $value): void {
     q("INSERT INTO " . tbl('settings') . " (k, v) VALUES (:k, :v)
        ON DUPLICATE KEY UPDATE v = :v2", [':k' => $key, ':v' => $value, ':v2' => $value]);

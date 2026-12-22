@@ -1,40 +1,52 @@
 <?php
 /**
  * KRISHNA TOOLS — Income Tax, Salary & Government Employee tool pack.
- * Tax rules: FY 2025-26 / FY 2026-27 (AY 2026-27 / 2027-28) as per Budget 2025.
+ * Tax rules: tax year 2026-27 (Income-tax Act, 2025; unchanged by Budget 2026). All rates come from includes/rates.php.
  */
+require_once __DIR__ . '/../rates.php';
 
-// New regime tax on taxable income `ti` (after standard deduction), incl. 87A rebate,
+$IT = kt_rates()['income_tax']['v'];
+$js = static fn($a) => json_encode($a);
+// "ti>2e7?.25:ti>1e7?.15:…:0" from [[threshold, rate], …]
+$sc = static fn(array $steps): string => implode('', array_map(fn($x) => 'ti>' . $x[0] . '?' . $x[1] . ':', $steps)) . '0';
+$CESS = 1 + $IT['cess'] / 100;
+
+// New regime tax on taxable income `ti` (after standard deduction), incl. the s.156 (old 87A) rebate,
 // marginal relief at ₹12 lakh, surcharge (max 25%) and 4% cess.
-$taxNew = function (string $ti): string {
-    return '(function(ti){ti=Math.max(0,ti);var s=[[400000,0],[800000,.05],[1200000,.10],[1600000,.15],[2000000,.20],[2400000,.25],[1e18,.30]],t=0,p=0;'
+$taxNew = function (string $ti) use ($IT, $js, $sc, $CESS): string {
+    $R = $IT['new_rebate_upto'];
+    return '(function(ti){ti=Math.max(0,ti);var s=' . $js($IT['new_slabs']) . ',t=0,p=0;'
         . 'for(var i=0;i<s.length;i++){if(ti>p)t+=(Math.min(ti,s[i][0])-p)*s[i][1];p=s[i][0];}'
-        . 'if(ti<=1200000)t=0;else t=Math.min(t,ti-1200000);'
-        . 'var sc=ti>2e7?.25:ti>1e7?.15:ti>5e6?.10:0;return Math.round(t*(1+sc)*1.04);})(' . $ti . ')';
+        . 'if(ti<=' . $R . ')t=0;else t=Math.min(t,ti-' . $R . ');'
+        . 'var sc=' . $sc($IT['surcharge_new']) . ';return Math.round(t*(1+sc)*' . $CESS . ');})(' . $ti . ')';
 };
 // Old regime tax on taxable income `ti`, basic exemption by age group `ag` (0 / 60 / 80).
-$taxOld = function (string $ti, string $ag): string {
-    return '(function(ti,ag){ti=Math.max(0,ti);var ex=ag==80?500000:(ag==60?300000:250000);var s=[[ex,0],[500000,.05],[1000000,.20],[1e18,.30]],t=0,p=0;'
+$taxOld = function (string $ti, string $ag) use ($IT, $js, $sc, $CESS): string {
+    $E = $IT['old_exempt'];
+    return '(function(ti,ag){ti=Math.max(0,ti);var ex=ag==80?' . $E[80] . ':(ag==60?' . $E[60] . ':' . $E[0] . ');var s=[[ex,0]].concat(' . $js($IT['old_slabs']) . '),t=0,p=0;'
         . 'for(var i=0;i<s.length;i++){if(ti>p&&s[i][0]>p)t+=(Math.min(ti,s[i][0])-p)*s[i][1];p=Math.max(p,s[i][0]);}'
-        . 'if(ti<=500000)t=0;var sc=ti>5e7?.37:ti>2e7?.25:ti>1e7?.15:ti>5e6?.10:0;return Math.round(t*(1+sc)*1.04);})(' . $ti . ',' . $ag . ')';
+        . 'if(ti<=' . $IT['old_rebate_upto'] . ')t=0;var sc=' . $sc($IT['surcharge_old']) . ';return Math.round(t*(1+sc)*' . $CESS . ');})(' . $ti . ',' . $ag . ')';
 };
 
-$itNewTI = 'v.inc - (v.sal == 1 ? 75000 : 0)';
-$itOldTI = 'v.inc - (v.sal == 1 ? 50000 : 0) - min(v.d80c, 150000) - min(v.d80d, 100000) - v.hra - min(v.hl, 200000) - v.oth';
+$itNewTI = 'v.inc - (v.sal == 1 ? ' . $IT['std_new'] . ' : 0)';
+$itOldTI = 'v.inc - (v.sal == 1 ? ' . $IT['std_old'] . ' : 0) - min(v.d80c, ' . $IT['d80c'] . ') - min(v.d80d, ' . $IT['d80d_max'] . ') - v.hra - min(v.hl, ' . $IT['home_loan_interest'] . ') - v.oth';
 $itNew = $taxNew($itNewTI);
 $itOld = $taxOld($itOldTI, 'v.age');
 
 // Salary in hand
 $shBasic = '(v.ctc*v.bp/100)';
-$shErPF = '(v.pf == 1 ? min(' . $shBasic . '/12, 15000)*0.12*12 : (v.pf == 2 ? ' . $shBasic . '*0.12 : 0))';
+$PFC = kt_rate('epf.ceiling'); $PFR = kt_rate('epf.rate') / 100;
+$shErPF = '(v.pf == 1 ? min(' . $shBasic . '/12, ' . $PFC . ')*' . $PFR . '*12 : (v.pf == 2 ? ' . $shBasic . '*' . $PFR . ' : 0))';
 $shGrat = '(v.gr == 1 ? ' . $shBasic . '*0.0481 : 0)';
 $shGross = '(v.ctc - ' . $shErPF . ' - ' . $shGrat . ')';
-$shTax = $taxNew($shGross . ' - 75000');
+$shTax = $taxNew($shGross . ' - ' . $IT['std_new']);
 $shNet = '(' . $shGross . ' - ' . $shErPF . ' - v.pt*12 - ' . $shTax . ')';
 
 // Capital gains on listed shares / equity mutual funds
 $cgGain = '(v.sell - v.buy - v.exp)';
-$cgTax = '(v.m < 12 ? max(0, ' . $cgGain . ')*0.20 : max(0, ' . $cgGain . ' - v.used)*0.125)*1.04';
+$CG = kt_rates()['capital_gains']['v'];
+$cgTax = '(v.m < ' . $CG['months'] . ' ? max(0, ' . $cgGain . ')*' . ($CG['stcg'] / 100) . ' : max(0, ' . $cgGain . ' - v.used)*' . ($CG['ltcg'] / 100) . ')*' . $CESS;
+$AT = kt_rates()['advance_tax']['v'];
 
 // 80C
 $c80 = '(v.epf + v.ppf + v.elss + v.lic + v.tui + v.hlp + v.ssy + v.oth)';
@@ -71,9 +83,9 @@ return [
        ['en' => 'Taxable income – old regime', 'f' => "max(0, $itOldTI)", 'fmt' => 'inr', 'd' => 0],
        ['en' => 'Effective tax rate (new)', 'f' => "v.inc ? ($itNew)/v.inc*100 : 0", 'fmt' => 'pct', 'd' => 2],
      ],
-     'how_en' => 'New regime slabs: up to ₹4 lakh nil, ₹4–8 lakh 5%, ₹8–12 lakh 10%, ₹12–16 lakh 15%, ₹16–20 lakh 20%, ₹20–24 lakh 25%, above ₹24 lakh 30%. Salaried people get a ₹75,000 standard deduction, and the Section 87A rebate makes tax nil up to ₹12 lakh taxable income (₹12.75 lakh salary), with marginal relief just above it. Old regime: ₹2.5 lakh nil (₹3 lakh for seniors, ₹5 lakh for 80+), 5%, 20% and 30% slabs, ₹50,000 standard deduction and rebate up to ₹5 lakh. 4% health & education cess and surcharge above ₹50 lakh are added.',
+     'how_en' => 'New regime slabs: up to ₹4 lakh nil, ₹4–8 lakh 5%, ₹8–12 lakh 10%, ₹12–16 lakh 15%, ₹16–20 lakh 20%, ₹20–24 lakh 25%, above ₹24 lakh 30%. Salaried people get a ₹75,000 standard deduction, and the rebate (section 156 of the Income-tax Act, 2025; earlier 87A) makes tax nil up to ₹12 lakh taxable income (₹12.75 lakh salary), with marginal relief just above it. Old regime: ₹2.5 lakh nil (₹3 lakh for seniors, ₹5 lakh for 80+), 5%, 20% and 30% slabs, ₹50,000 standard deduction and rebate up to ₹5 lakh. 4% health & education cess and surcharge above ₹50 lakh are added.',
      'faq' => [
-       ['Is income up to ₹12 lakh tax free?', 'Yes, in the new regime. Taxable income up to ₹12 lakh gets a full rebate under Section 87A. A salaried person also gets the ₹75,000 standard deduction, so a salary up to ₹12.75 lakh pays zero tax.'],
+       ['Is income up to ₹12 lakh tax free?', 'Yes, in the new regime. Taxable income up to ₹12 lakh gets a full rebate (section 156 of the Income-tax Act, 2025, earlier section 87A). A salaried person also gets the ₹75,000 standard deduction, so a salary up to ₹12.75 lakh pays zero tax.'],
        ['Which regime is better for me?', 'If your deductions (80C, 80D, HRA, home loan interest) are small, the new regime is almost always better. The old regime wins only when your total deductions are large — usually above ₹4–5 lakh at higher incomes. Enter your numbers above to compare.'],
        ['Does this include special-rate income like capital gains?', 'No. Capital gains on shares, lottery winnings etc. are taxed at special rates. Use our Capital Gains Tax Calculator for shares and mutual funds.'],
      ]],
@@ -85,7 +97,7 @@ return [
      'in' => [
        ['k' => 'ctc', 'en' => 'Annual CTC', 'v' => 1000000, 'u' => '₹'],
        ['k' => 'bp', 'en' => 'Basic salary as % of CTC', 'v' => 50, 'u' => '%'],
-       ['k' => 'pf', 'en' => 'Provident fund (PF)', 'v' => 1, 'opts' => [[1, '12% of basic, capped at ₹15,000 basic (₹1,800/month)'], [2, '12% of full basic'], [0, 'No PF']]],
+       ['k' => 'pf', 'en' => 'Provident fund (PF)', 'v' => 1, 'opts' => [[1, '12% of basic, capped at ₹' . number_format($PFC) . ' basic (₹' . number_format($PFC * $PFR) . '/month)'], [2, '12% of full basic'], [0, 'No PF']]],
        ['k' => 'gr', 'en' => 'Gratuity included in CTC?', 'v' => 1, 'opts' => [[1, 'Yes (4.81% of basic)'], [0, 'No']]],
        ['k' => 'pt', 'en' => 'Professional tax per month', 'v' => 200, 'u' => '₹'],
      ],
@@ -99,7 +111,7 @@ return [
      ],
      'how_en' => 'Gross salary = CTC − employer PF − gratuity. In-hand = gross − your own PF (same as employer PF) − professional tax − income tax. Tax uses the new regime with the ₹75,000 standard deduction and the ₹12 lakh rebate. Real payslips vary with allowances, bonus and company policy.',
      'faq' => [
-       ['What is the in-hand salary for 10 LPA?', 'With a 50% basic, capped PF and gratuity in CTC, ₹10 lakh CTC gives roughly ₹77,000–₹78,000 per month in hand, and no income tax in the new regime. Put your own numbers above for an exact estimate.'],
+       ['What is the in-hand salary for 10 LPA?', 'With a 50% basic, PF capped at the ₹25,000 wage ceiling and gratuity in CTC, ₹10 lakh CTC gives roughly ₹75,000 per month in hand, and no income tax in the new regime. Put your own numbers above for an exact estimate.'],
        ['Why is in-hand much lower than CTC ÷ 12?', 'CTC includes the employer\'s PF and gratuity, which you don\'t get monthly, plus your own PF, professional tax and income tax are deducted from gross salary.'],
      ]],
 
@@ -184,7 +196,7 @@ return [
        ['en' => 'Leave encashment amount', 'f' => 'v.s/v.dv*v.l', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
        ['en' => 'Per day salary', 'f' => 'v.s/v.dv', 'fmt' => 'inr', 'd' => 2],
      ],
-     'how_en' => 'Leave encashment = (basic + DA) ÷ 30 (or 26) × leave days. At retirement, government employees get it fully tax free; private employees get up to ₹25 lakh tax free in their lifetime (Section 10(10AA)). Encashment while still in service is fully taxable.'],
+     'how_en' => 'Leave encashment = (basic + DA) ÷ 30 (or 26) × leave days. At retirement, government employees get it fully tax free; private employees get up to ₹' . (kt_rate('exempt_limits.leave') / 100000) . ' lakh tax free in their lifetime (Section 19 of the Income-tax Act, 2025; earlier 10(10AA)). Encashment while still in service is fully taxable.'],
 
     ['slug' => 'notice-period-buyout-calculator', 'cat' => 'tax', 'type' => 'calc', 'icon' => 'log-out',
      'en' => 'Notice Period Buyout Calculator',
@@ -207,13 +219,13 @@ return [
      'kw' => ['bonus calculator', 'diwali bonus calculation', 'payment of bonus act calculator', '8.33 bonus calculation', 'statutory bonus calculator'],
      'in' => [
        ['k' => 'w', 'en' => 'Monthly basic + DA', 'v' => 15000, 'u' => '₹'],
-       ['k' => 'c', 'en' => 'Wage ceiling (₹7,000 or state minimum wage, whichever is higher)', 'v' => 7000, 'u' => '₹'],
-       ['k' => 'p', 'en' => 'Bonus %', 'v' => 8.33, 'u' => '%'],
+       ['k' => 'c', 'en' => 'Wage ceiling (₹' . number_format(kt_rate('bonus.ceiling')) . ' or the minimum wage, whichever is higher)', 'v' => kt_rate('bonus.ceiling'), 'u' => '₹'],
+       ['k' => 'p', 'en' => 'Bonus % (' . kt_rate('bonus.min') . '% to ' . kt_rate('bonus.max') . '%)', 'v' => kt_rate('bonus.min'), 'u' => '%'],
        ['k' => 'm', 'en' => 'Months worked in the year', 'v' => 12],
      ],
      'out' => [
        ['en' => 'Bonus payable', 'f' => 'min(v.w, v.c)*v.m*v.p/100', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
-       ['en' => 'Eligible under the Act?', 'f' => "v.w <= 21000 ? 'Yes (wage up to ₹21,000)' : 'No — wage above ₹21,000 (company may still pay)'"],
+       ['en' => 'Eligible under the law?', 'f' => "v.w <= " . kt_rate('bonus.eligible') . " ? 'Yes (wage up to ₹" . number_format(kt_rate('bonus.eligible')) . ")' : 'No — wage above ₹" . number_format(kt_rate('bonus.eligible')) . " (company may still pay)'"],
        ['en' => 'Bonus on full wage (if company pays)', 'f' => 'v.w*v.m*v.p/100', 'fmt' => 'inr', 'd' => 0],
      ]],
 
@@ -226,12 +238,12 @@ return [
        ['k' => 'sell', 'en' => 'Total sell value', 'v' => 350000, 'u' => '₹'],
        ['k' => 'exp', 'en' => 'Brokerage & expenses', 'v' => 0, 'u' => '₹'],
        ['k' => 'm', 'en' => 'Holding period (months)', 'v' => 18],
-       ['k' => 'used', 'en' => 'LTCG exemption available this year', 'v' => 125000, 'u' => '₹'],
+       ['k' => 'used', 'en' => 'LTCG exemption available this year', 'v' => $CG['ltcg_free'], 'u' => '₹'],
      ],
      'out' => [
        ['en' => 'Estimated tax (incl. 4% cess)', 'f' => $cgTax, 'fmt' => 'inr', 'd' => 0, 'big' => 1],
        ['en' => 'Capital gain', 'f' => $cgGain, 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'Type', 'f' => "v.m < 12 ? 'Short term (STCG @ 20%)' : 'Long term (LTCG @ 12.5%)'"],
+       ['en' => 'Type', 'f' => "v.m < {$CG['months']} ? 'Short term (STCG @ {$CG['stcg']}%)' : 'Long term (LTCG @ {$CG['ltcg']}%)'"],
        ['en' => 'Profit after tax', 'f' => "$cgGain - $cgTax", 'fmt' => 'inr', 'd' => 0],
      ],
      'how_en' => 'For listed equity shares and equity mutual funds sold on or after 23 July 2024: held under 12 months = STCG taxed at 20%; held 12 months or more = LTCG taxed at 12.5% on gains above ₹1.25 lakh a year. 4% cess is added; surcharge is not included.'],
@@ -247,11 +259,11 @@ return [
      ],
      'out' => [
        ['en' => 'Advance tax payable', 'f' => 'max(0, v.t - v.tds)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
-       ['en' => 'Is advance tax needed?', 'f' => "max(0, v.t - v.tds) >= 10000 ? 'Yes (₹10,000 or more)' : 'No (below ₹10,000)'"],
-       ['en' => 'By 15 June (15%)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*0.15', 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'By 15 September (45% total)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*0.30', 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'By 15 December (75% total)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*0.30', 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'By 15 March (100%)', 'f' => 'v.pg ? max(0, v.t - v.tds) : max(0, v.t - v.tds)*0.25', 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'Is advance tax needed?', 'f' => "max(0, v.t - v.tds) >= {$AT['min']} ? 'Yes (₹" . number_format($AT['min']) . " or more)' : 'No (below ₹" . number_format($AT['min']) . ")'"],
+       ['en' => 'By 15 June (' . $AT['q'][0] . '%)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*' . ($AT['q'][0] / 100), 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'By 15 September (' . $AT['q'][1] . '% total)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*' . (($AT['q'][1] - $AT['q'][0]) / 100), 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'By 15 December (' . $AT['q'][2] . '% total)', 'f' => 'v.pg ? 0 : max(0, v.t - v.tds)*' . (($AT['q'][2] - $AT['q'][1]) / 100), 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'By 15 March (100%)', 'f' => 'v.pg ? max(0, v.t - v.tds) : max(0, v.t - v.tds)*' . ((100 - $AT['q'][2]) / 100), 'fmt' => 'inr', 'd' => 0],
      ]],
 
     ['slug' => '80c-deduction-calculator', 'cat' => 'tax', 'type' => 'calc', 'icon' => 'piggy-bank',
@@ -270,10 +282,10 @@ return [
        ['k' => 'sl', 'en' => 'Your tax slab (old regime)', 'v' => 20, 'opts' => [[5, '5%'], [20, '20%'], [30, '30%']]],
      ],
      'out' => [
-       ['en' => 'Deduction allowed', 'f' => "min($c80, 150000)", 'fmt' => 'inr', 'd' => 0, 'big' => 1],
+       ['en' => 'Deduction allowed', 'f' => "min($c80, {$IT['d80c']})", 'fmt' => 'inr', 'd' => 0, 'big' => 1],
        ['en' => 'Total invested', 'f' => $c80, 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'Limit still left', 'f' => "max(0, 150000 - $c80)", 'fmt' => 'inr', 'd' => 0],
-       ['en' => 'Tax saved (incl. cess)', 'f' => "min($c80, 150000)*v.sl/100*1.04", 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'Limit still left', 'f' => "max(0, {$IT['d80c']} - $c80)", 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'Tax saved (incl. cess)', 'f' => "min($c80, {$IT['d80c']})*v.sl/100*$CESS", 'fmt' => 'inr', 'd' => 0],
      ],
      'faq' => [['Does 80C work in the new tax regime?', 'No. Section 80C, 80D and most deductions are available only in the old regime. The new regime instead has lower slab rates and a rebate up to ₹12 lakh.']]],
 
@@ -283,10 +295,10 @@ return [
      'kw' => ['professional tax gujarat', 'professional tax slab gujarat', 'pt deduction calculator', 'professional tax on salary'],
      'in' => [['k' => 's', 'en' => 'Monthly gross salary', 'v' => 25000, 'u' => '₹']],
      'out' => [
-       ['en' => 'Professional tax per month', 'f' => 'v.s >= 12000 ? 200 : 0', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
-       ['en' => 'Per year', 'f' => 'v.s >= 12000 ? 2400 : 0', 'fmt' => 'inr', 'd' => 0],
+       ['en' => 'Professional tax per month', 'f' => 'v.s > ' . kt_rate('pt_gujarat.limit') . ' ? ' . kt_rate('pt_gujarat.monthly') . ' : 0', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
+       ['en' => 'Per year', 'f' => 'v.s > ' . kt_rate('pt_gujarat.limit') . ' ? ' . (kt_rate('pt_gujarat.monthly') * 12) . ' : 0', 'fmt' => 'inr', 'd' => 0],
      ],
-     'how_en' => 'In Gujarat, salary below ₹12,000 a month pays no professional tax; ₹12,000 and above pays ₹200 a month (₹2,400 a year). Professional tax is deductible from salary income under the old regime.'],
+     'how_en' => 'In Gujarat, a monthly salary up to ₹' . number_format(kt_rate('pt_gujarat.limit')) . ' pays no professional tax; more than ₹' . number_format(kt_rate('pt_gujarat.limit')) . ' pays ₹' . kt_rate('pt_gujarat.monthly') . ' a month (₹' . number_format(kt_rate('pt_gujarat.monthly') * 12) . ' a year). Professional tax is deductible from salary income under the old regime.'],
 
     ['slug' => '8th-pay-commission-salary-calculator', 'cat' => 'tax', 'type' => 'calc', 'icon' => 'badge-indian-rupee',
      'en' => '8th Pay Commission Salary Calculator (Fitment Factor)',
@@ -347,7 +359,7 @@ return [
        ['k' => 'cut', 'en' => 'Age as on (cut-off date in notification)', 'v' => 'today', 't' => 'date'],
        ['k' => 'mn', 'en' => 'Minimum age', 'v' => 18],
        ['k' => 'mx', 'en' => 'Maximum age (general)', 'v' => 27],
-       ['k' => 'rx', 'en' => 'Category relaxation', 'v' => 0, 'opts' => [[0, 'General / EWS (0)'], [3, 'OBC (+3 years)'], [5, 'SC / ST (+5 years)'], [10, 'PwD General (+10 years)'], [13, 'PwD OBC (+13 years)'], [15, 'PwD SC/ST (+15 years)']]],
+       ['k' => 'rx', 'en' => 'Category relaxation', 'v' => 0, 'opts' => (function () { $a = kt_rates()['age_central']['v']; return [[0, 'General / EWS (0)'], [$a['obc'], 'OBC (+' . $a['obc'] . ' years)'], [$a['scst'], 'SC / ST (+' . $a['scst'] . ' years)'], [$a['pwd'], 'PwD General (+' . $a['pwd'] . ' years)'], [$a['pwd'] + $a['obc'], 'PwD OBC (+' . ($a['pwd'] + $a['obc']) . ' years)'], [$a['pwd'] + $a['scst'], 'PwD SC/ST (+' . ($a['pwd'] + $a['scst']) . ' years)']]; })()],
      ],
      'out' => [
        ['en' => 'Your age on cut-off date', 'f' => 'ymd(v.dob, v.cut)', 'big' => 1],

@@ -28,6 +28,7 @@ $waShop = normalize_phone(setting('shop_whatsapp', setting('wa_sender', '9199781
         <li><a class="hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/contact.php"><?= t('contact') ?></a></li>
         <li><a class="hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/about.php"><?= t('about') ?></a></li>
         <li><a class="hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/privacy.php">Privacy policy</a></li>
+        <?php if (kt_ga_id() !== ''): ?><li><button type="button" class="hover:text-[color:var(--saffron)]" data-cookie-settings>Cookie settings</button></li><?php endif; ?>
         <li><a class="hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/terms.php">Terms of use</a></li>
         <li><a class="hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/disclaimer.php">Disclaimer</a></li>
       </ul>

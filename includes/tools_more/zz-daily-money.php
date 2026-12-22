@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — daily money pack: personal finance, loans, investing, business ratios (batch Dec 2026). */
 
 // Parse a list of numbers typed one per line (or separated by spaces / semicolons). Commas inside a
@@ -298,7 +299,7 @@ return ['tools' => [
    'in' => [
      ['k' => 'amt', 'en' => 'Amount invested', 'v' => 10000, 'u' => '₹'],
      ['k' => 'nav', 'en' => 'Purchase NAV', 'v' => 45.67, 'u' => '₹'],
-     ['k' => 'sd', 'en' => 'Stamp duty on purchase', 'v' => 0.005, 'u' => '%'],
+     ['k' => 'sd', 'en' => 'Stamp duty on purchase', 'v' => kt_rate('market.stamp_mf'), 'u' => '%'],
      ['k' => 'cur', 'en' => 'Current NAV', 'v' => 52, 'u' => '₹'],
    ],
    'out' => [
@@ -472,7 +473,7 @@ return ['tools' => [
      ['k' => 'r', 'en' => 'Interest rate (per year)', 'v' => 15, 'u' => '%'],
      ['k' => 'n', 'en' => 'Tenure', 'v' => 6, 'u' => 'months'],
      ['k' => 'fee', 'en' => 'Processing fee', 'v' => 199, 'u' => '₹'],
-     ['k' => 'gst', 'en' => 'GST on interest and fee', 'v' => 18, 'u' => '%'],
+     ['k' => 'gst', 'en' => 'GST on interest and fee', 'v' => kt_rate('gst_services.rate'), 'u' => '%'],
    ],
    'out' => [
      ['en' => 'Monthly EMI (before GST)', 'f' => 'v.n > 0 ? emi(v.p, v.r, v.n) : 0', 'fmt' => 'inr', 'big' => 1],
@@ -626,7 +627,7 @@ return ['tools' => [
      ['k' => 'r', 'en' => 'Interest rate (per year)', 'v' => 7, 'u' => '%'],
      ['k' => 'y', 'en' => 'Tenure', 'v' => 5, 'u' => 'years'],
      ['k' => 'n', 'en' => 'Compounding', 'v' => 4, 'opts' => [[1, 'Yearly'], [2, 'Half-yearly'], [4, 'Quarterly'], [12, 'Monthly']]],
-     ['k' => 't', 'en' => 'Your tax rate (slab + cess)', 'v' => 31.2, 'u' => '%'],
+     ['k' => 't', 'en' => 'Your tax rate (slab + cess)', 'v' => round(30 * (1 + kt_rate('income_tax.cess') / 100), 2), 'u' => '%'],
    ],
    'out' => [
      ['en' => 'Interest after tax', 'f' => '(v.p * pow(1 + v.r / 100 / v.n, v.n * v.y) - v.p) * (1 - v.t / 100)', 'fmt' => 'inr', 'big' => 1],

@@ -12,6 +12,7 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/ratelimit.php';
 require_once __DIR__ . '/tools_i18n.php';
 require_once __DIR__ . '/seo.php';
+require_once __DIR__ . '/rates.php';
 
 /**
  * Which engines file registers an engine name (so a tool page loads one JS file, not all five).
@@ -196,13 +197,14 @@ function render_tool_page(string $slug): void {
                data-engine="<?= e($tool['engine']) ?>"
                data-src="<?= e(kt_engine_file($tool['engine'])) ?>"
                data-slug="<?= e($tool['slug']) ?>"
+               data-name="<?= e($tool['name_en'] ?? $tool['slug']) ?>"
                data-cat="<?= e($tool['cat']) ?>"
                data-toolid="<?= (int) ($tool['db_id'] ?? 0) ?>"
                data-premium="<?= (int) !empty($tool['is_premium']) ?>"
                data-allowed="<?= $access['allowed'] ? 1 : 0 ?>"
                data-watermark="<?= $access['watermark'] ? 1 : 0 ?>"
                data-maxmb="<?= (int) $access['max_mb'] ?>"
-               data-opt='<?= e(json_encode(kt_strip_gu($tool['opt'] ?? []) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
+               data-opt='<?= e(json_encode(kt_strip_gu(($tool['opt'] ?? []) + kt_rates_opt((string) $tool['slug'])) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
             <div class="text-center py-8"><div class="chakra-loader mx-auto"></div>
               <p class="opacity-60 mt-3"><?= t('processing') ?></p></div>
           </div>
@@ -210,6 +212,9 @@ function render_tool_page(string $slug): void {
           <!-- Action bar (engines wire these up) -->
           <div id="toolActions" class="flex flex-wrap gap-2 mt-4"></div>
         </div>
+
+        <?php // Rule-based tools: the rates used, their official source and when we last checked (includes/rates.php).
+          echo kt_rates_box($tool); ?>
 
         <?php // One small card for our own product, below the tool (never inside it). See includes/house_ads.php.
           require_once __DIR__ . '/house_ads.php'; echo kt_hads_html($tool); ?>

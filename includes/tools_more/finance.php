@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../rates.php';   // rule-based rates (tax, GST, PF, savings, power) live in includes/rates.php
 /** KRISHNA TOOLS — Finance, Loan & Savings tool pack. */
 
 // Reusable JS sub-expressions (kept here so long formulas stay readable).
@@ -154,7 +155,7 @@ return [
      'dg' => 'બેંક કે પોસ્ટ ઓફિસની રિકરિંગ ડિપોઝિટની પાકતી રકમ ત્રિમાસિક ચક્રવૃદ્ધિ સાથે ગણો.',
      'in' => [
        ['k' => 'm', 'en' => 'Monthly deposit', 'gu' => 'માસિક જમા', 'v' => 5000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'Interest rate (per year)', 'gu' => 'વ્યાજ દર (વાર્ષિક)', 'v' => 6.7, 'u' => '%'],
+       ['k' => 'r', 'en' => 'Interest rate (per year)', 'gu' => 'વ્યાજ દર (વાર્ષિક)', 'v' => kt_rate('small_savings.rd'), 'u' => '%'],
        ['k' => 'mo', 'en' => 'Tenure', 'gu' => 'સમયગાળો', 'v' => 60, 'u' => 'months', 'u_gu' => 'મહિના'],
      ],
      'out' => [
@@ -174,7 +175,7 @@ return [
      'dg' => '15 કે વધુ વર્ષ માટે દર વર્ષે PPF માં જમા કરો તો તમે દાખલ કરેલા દરે પાકતી રકમ કેટલી થાય તે ગણો.',
      'in' => [
        ['k' => 'd', 'en' => 'Yearly deposit', 'gu' => 'વાર્ષિક જમા', 'v' => 150000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'PPF interest rate', 'gu' => 'PPF વ્યાજ દર', 'v' => 7.1, 'u' => '%'],
+       ['k' => 'r', 'en' => 'PPF interest rate', 'gu' => 'PPF વ્યાજ દર', 'v' => kt_rate('small_savings.ppf'), 'u' => '%'],
        ['k' => 'y', 'en' => 'Period (15 or more)', 'gu' => 'સમયગાળો (15 કે વધુ)', 'v' => 15, 'u' => 'years', 'u_gu' => 'વર્ષ'],
      ],
      'out' => [
@@ -195,7 +196,7 @@ return [
      'dg' => 'દીકરી માટે 15 વર્ષ સુધી જમા કરાવતા સુકન્યા સમૃદ્ધિ ખાતાની પાકતી રકમનો અંદાજ મેળવો.',
      'in' => [
        ['k' => 'd', 'en' => 'Yearly deposit', 'gu' => 'વાર્ષિક જમા', 'v' => 50000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'SSY interest rate', 'gu' => 'SSY વ્યાજ દર', 'v' => 8.2, 'u' => '%'],
+       ['k' => 'r', 'en' => 'SSY interest rate', 'gu' => 'SSY વ્યાજ દર', 'v' => kt_rate('small_savings.ssy'), 'u' => '%'],
        ['k' => 'age', 'en' => 'Daughter\'s age at opening', 'gu' => 'ખાતું ખોલતી વખતે દીકરીની ઉંમર', 'v' => 5, 'u' => 'years', 'u_gu' => 'વર્ષ'],
      ],
      'out' => [
@@ -345,7 +346,7 @@ return [
      'dg' => 'પોસ્ટ ઓફિસ MIS, સિનિયર સિટીઝન યોજના કે વ્યાજ ચૂકવતી FD માંથી દર મહિને, ત્રિમાસિકે કે વર્ષે કેટલું વ્યાજ મળે તે જાણો.',
      'in' => [
        ['k' => 'p', 'en' => 'Deposit amount', 'gu' => 'જમા રકમ', 'v' => 900000, 'u' => '₹'],
-       ['k' => 'r', 'en' => 'Interest rate (per year)', 'gu' => 'વ્યાજ દર (વાર્ષિક)', 'v' => 7.4, 'u' => '%'],
+       ['k' => 'r', 'en' => 'Interest rate (per year)', 'gu' => 'વ્યાજ દર (વાર્ષિક)', 'v' => kt_rate('small_savings.mis'), 'u' => '%'],
        ['k' => 'f', 'en' => 'Interest paid', 'gu' => 'વ્યાજ ચૂકવણી', 'v' => 12, 'opts' => [[12, 'Monthly', 'માસિક'], [4, 'Quarterly', 'ત્રિમાસિક'], [1, 'Yearly', 'વાર્ષિક']]],
        ['k' => 'y', 'en' => 'Scheme period', 'gu' => 'યોજનાનો સમય', 'v' => 5, 'u' => 'years', 'u_gu' => 'વર્ષ'],
      ],
@@ -538,10 +539,10 @@ return [
        ['k' => 'int', 'en' => 'Interest paid in the year', 'gu' => 'વર્ષમાં ભરેલું વ્યાજ', 'v' => 250000, 'u' => '₹'],
        ['k' => 'prin', 'en' => 'Principal repaid in the year', 'gu' => 'વર્ષમાં ભરેલું મુદ્દલ', 'v' => 120000, 'u' => '₹'],
        ['k' => 'oth', 'en' => 'Other 80C investments (PF, LIC, PPF…)', 'gu' => 'અન્ય 80C રોકાણ (PF, LIC, PPF…)', 'v' => 50000, 'u' => '₹'],
-       ['k' => 'l24', 'en' => 'Interest deduction limit (Sec 24b)', 'gu' => 'વ્યાજ કપાત મર્યાદા (કલમ 24b)', 'v' => 200000, 'u' => '₹'],
-       ['k' => 'l80', 'en' => 'Sec 80C limit', 'gu' => 'કલમ 80C મર્યાદા', 'v' => 150000, 'u' => '₹'],
+       ['k' => 'l24', 'en' => 'Interest deduction limit (Sec 24b)', 'gu' => 'વ્યાજ કપાત મર્યાદા (કલમ 24b)', 'v' => kt_rate('income_tax.home_loan_interest'), 'u' => '₹'],
+       ['k' => 'l80', 'en' => 'Sec 80C limit', 'gu' => 'કલમ 80C મર્યાદા', 'v' => kt_rate('income_tax.d80c'), 'u' => '₹'],
        ['k' => 'slab', 'en' => 'Your tax slab rate', 'gu' => 'તમારો ટેક્સ સ્લેબ દર', 'v' => 30, 'u' => '%'],
-       ['k' => 'cess', 'en' => 'Health & education cess', 'gu' => 'હેલ્થ અને એજ્યુકેશન સેસ', 'v' => 4, 'u' => '%'],
+       ['k' => 'cess', 'en' => 'Health & education cess', 'gu' => 'હેલ્થ અને એજ્યુકેશન સેસ', 'v' => kt_rate('income_tax.cess'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Estimated tax saved', 'gu' => 'અંદાજિત ટેક્સ બચત', 'f' => '(min(v.int, v.l24) + min(v.prin, max(0, v.l80 - v.oth)))*v.slab/100*(1 + v.cess/100)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -627,7 +628,7 @@ return [
        ['k' => 'b', 'en' => 'Outstanding balance', 'gu' => 'બાકી રકમ', 'v' => 50000, 'u' => '₹'],
        ['k' => 'r', 'en' => 'Interest rate per month', 'gu' => 'માસિક વ્યાજ દર', 'v' => 3.5, 'u' => '%'],
        ['k' => 'md', 'en' => 'Minimum due', 'gu' => 'મિનિમમ ડ્યુ', 'v' => 5, 'u' => '%'],
-       ['k' => 'gst', 'en' => 'GST on interest', 'gu' => 'વ્યાજ પર GST', 'v' => 18, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST on interest', 'gu' => 'વ્યાજ પર GST', 'v' => kt_rate('gst_services.rate'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Balance after 12 months (paying only minimum)', 'gu' => '12 મહિના પછી બાકી (ફક્ત મિનિમમ ભરો તો)', 'f' => 'v.b*pow(' . $cc_q . ', 12)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -722,7 +723,7 @@ return [
        ['k' => 'basic', 'en' => 'Monthly basic + DA', 'gu' => 'માસિક બેઝિક + DA', 'v' => 40000, 'u' => '₹'],
        ['k' => 'hra', 'en' => 'Monthly HRA received', 'gu' => 'મળતું માસિક HRA', 'v' => 16000, 'u' => '₹'],
        ['k' => 'rent', 'en' => 'Monthly rent paid', 'gu' => 'ભરેલું માસિક ભાડું', 'v' => 15000, 'u' => '₹'],
-       ['k' => 'metro', 'en' => 'City type', 'gu' => 'શહેરનો પ્રકાર', 'v' => 40, 'opts' => [[50, 'Metro city (50%)', 'મેટ્રો શહેર (50%)'], [40, 'Non-metro (40%)', 'નોન-મેટ્રો (40%)']]],
+       ['k' => 'metro', 'en' => 'City type', 'gu' => 'શહેરનો પ્રકાર', 'v' => 40, 'opts' => [[kt_rate('hra.metro'), kt_rate('hra.cities') . ' (' . kt_rate('hra.metro') . '%)'], [kt_rate('hra.other'), 'Any other city or town (' . kt_rate('hra.other') . '%)']]],
      ],
      'out' => [
        ['en' => 'HRA exempt per year', 'gu' => 'વાર્ષિક કરમુક્ત HRA', 'f' => 'min(v.hra*12, max(0, (v.rent - 0.1*v.basic)*12), v.basic*12*v.metro/100)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -730,7 +731,7 @@ return [
        ['en' => 'Rent paid minus 10% of basic', 'gu' => 'ભાડું − બેઝિકના 10%', 'f' => 'max(0, (v.rent - 0.1*v.basic)*12)', 'fmt' => 'inr', 'd' => 0],
        ['en' => '50% / 40% of basic', 'gu' => 'બેઝિકના 50% / 40%', 'f' => 'v.basic*12*v.metro/100', 'fmt' => 'inr', 'd' => 0],
      ],
-     'how_en' => 'HRA exemption = lowest of (1) actual HRA received, (2) rent paid − 10% of basic + DA, (3) 50% of basic + DA in metro cities or 40% elsewhere. All taken for the year.',
+     'how_en' => 'HRA exemption = lowest of (1) actual HRA received, (2) rent paid − 10% of basic + DA, (3) 50% of basic + DA in ' . kt_rate('hra.cities') . ' (rule 279 of the Income-tax Rules, 2026 – Hyderabad, Pune, Ahmedabad and Bengaluru were added from tax year 2026-27), or 40% elsewhere. All taken for the year.',
      'how_gu' => 'HRA છૂટ = આ ત્રણમાંથી સૌથી ઓછું: (1) મળેલું HRA, (2) ભરેલું ભાડું − બેઝિક + DA ના 10%, (3) મેટ્રો શહેરમાં બેઝિક + DA ના 50%, બીજે 40%. આખા વર્ષ માટે.',
      'faq' => [
        ['Can I claim HRA in the new tax regime?', 'No, HRA exemption is available only in the old tax regime. Which cities count as metro and other rules can change, so check the current Income Tax rules.', 'નવી ટેક્સ પદ્ધતિમાં HRA છૂટ મળે?', 'ના, HRA છૂટ ફક્ત જૂની ટેક્સ પદ્ધતિમાં મળે. કયા શહેર મેટ્રો ગણાય અને બીજા નિયમ બદલાઈ શકે, એટલે હાલના આવકવેરા નિયમ તપાસો.'],
@@ -745,7 +746,7 @@ return [
        ['k' => 'yrs', 'en' => 'Completed years of service', 'gu' => 'પૂરા કરેલા નોકરીના વર્ષ', 'v' => 12],
        ['k' => 'mo', 'en' => 'Extra months', 'gu' => 'વધારાના મહિના', 'v' => 7],
        ['k' => 'act', 'en' => 'Employer covered under Gratuity Act?', 'gu' => 'કંપની ગ્રેચ્યુઇટી કાયદા હેઠળ છે?', 'v' => 1, 'opts' => [[1, 'Yes (15/26)', 'હા (15/26)'], [2, 'No (15/30)', 'ના (15/30)']]],
-       ['k' => 'cap', 'en' => 'Tax-free / legal limit', 'gu' => 'કરમુક્ત / કાનૂની મર્યાદા', 'v' => 2000000, 'u' => '₹'],
+       ['k' => 'cap', 'en' => 'Tax-free / legal limit', 'gu' => 'કરમુક્ત / કાનૂની મર્યાદા', 'v' => kt_rate('exempt_limits.gratuity'), 'u' => '₹'],
      ],
      'out' => [
        ['en' => 'Gratuity amount', 'gu' => 'ગ્રેચ્યુઇટી રકમ', 'f' => 'min(v.cap, v.act == 1 ? v.sal*15*(v.yrs + (v.mo >= 6 ? 1 : 0))/26 : v.sal*15*v.yrs/30)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -769,8 +770,8 @@ return [
        ['k' => 'age', 'en' => 'Current age', 'gu' => 'હાલની ઉંમર', 'v' => 30, 'u' => 'years', 'u_gu' => 'વર્ષ'],
        ['k' => 'ret', 'en' => 'Retirement age', 'gu' => 'નિવૃત્તિ ઉંમર', 'v' => 58, 'u' => 'years', 'u_gu' => 'વર્ષ'],
        ['k' => 'ee', 'en' => 'Your contribution', 'gu' => 'તમારો ફાળો', 'v' => 12, 'u' => '%'],
-       ['k' => 'er', 'en' => 'Employer share going to EPF', 'gu' => 'EPF માં જતો કંપનીનો ફાળો', 'v' => 3.67, 'u' => '%'],
-       ['k' => 'r', 'en' => 'EPF interest rate', 'gu' => 'EPF વ્યાજ દર', 'v' => 8.25, 'u' => '%'],
+       ['k' => 'er', 'en' => 'Employer share going to EPF', 'gu' => 'EPF માં જતો કંપનીનો ફાળો', 'v' => kt_rate('epf.employer_epf_part'), 'u' => '%'],
+       ['k' => 'r', 'en' => 'EPF interest rate', 'gu' => 'EPF વ્યાજ દર', 'v' => kt_rate('epf.interest'), 'u' => '%'],
        ['k' => 'g', 'en' => 'Yearly salary increase', 'gu' => 'વાર્ષિક પગાર વધારો', 'v' => 5, 'u' => '%'],
        ['k' => 'bal', 'en' => 'Current PF balance', 'gu' => 'હાલનું PF બેલેન્સ', 'v' => 100000, 'u' => '₹'],
      ],
@@ -791,8 +792,8 @@ return [
      'dg' => 'કોન્ટ્રાક્ટર, પ્રોફેશનલ કે ભાડાના બિલ પર કેટલો TDS કાપવો અને GST સાથે ચોખ્ખી કેટલી રકમ ચૂકવવી તે ગણો.',
      'in' => [
        ['k' => 'amt', 'en' => 'Bill amount before GST', 'gu' => 'GST પહેલાંની બિલ રકમ', 'v' => 100000, 'u' => '₹'],
-       ['k' => 'gst', 'en' => 'GST on bill', 'gu' => 'બિલ પર GST', 'v' => 18, 'u' => '%'],
-       ['k' => 'tds', 'en' => 'TDS rate (as per section)', 'gu' => 'TDS દર (કલમ મુજબ)', 'v' => 2, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST on bill', 'gu' => 'બિલ પર GST', 'v' => kt_rate('gst.default'), 'u' => '%'],
+       ['k' => 'tds', 'en' => 'TDS rate (as per section)', 'gu' => 'TDS દર (કલમ મુજબ)', 'v' => kt_rate('tds.contractor_co'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Net amount to pay', 'gu' => 'ચૂકવવાની ચોખ્ખી રકમ', 'f' => 'v.amt*(1 + v.gst/100) - v.amt*v.tds/100', 'fmt' => 'inr', 'big' => 1],
@@ -818,7 +819,7 @@ return [
        ['k' => 'mt', 'en' => 'Making charge type', 'gu' => 'ઘડામણનો પ્રકાર', 'v' => 1, 'opts' => [[1, '% of gold value', 'સોનાની કિંમતના %'], [2, '₹ per gram', 'પ્રતિ ગ્રામ ₹']]],
        ['k' => 'mk', 'en' => 'Making charge', 'gu' => 'ઘડામણ', 'v' => 12],
        ['k' => 'stone', 'en' => 'Stone / other charges', 'gu' => 'નંગ / અન્ય ચાર્જ', 'v' => 0, 'u' => '₹'],
-       ['k' => 'gst', 'en' => 'GST', 'gu' => 'GST', 'v' => 3, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST', 'gu' => 'GST', 'v' => kt_rate('gst_gold.rate'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Final jewellery price', 'gu' => 'દાગીનાની અંતિમ કિંમત', 'f' => '(v.w*v.rate + (v.mt == 1 ? v.w*v.rate*v.mk/100 : v.w*v.mk) + v.stone)*(1 + v.gst/100)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -842,7 +843,7 @@ return [
        ['k' => 'rate', 'en' => 'Fine silver rate per kg', 'gu' => 'શુદ્ધ ચાંદીનો ભાવ (પ્રતિ કિલો)', 'v' => 150000, 'u' => '₹'],
        ['k' => 'pur', 'en' => 'Purity', 'gu' => 'શુદ્ધતા', 'v' => 92.5, 'u' => '%'],
        ['k' => 'mk', 'en' => 'Making charge per gram', 'gu' => 'પ્રતિ ગ્રામ ઘડામણ', 'v' => 15, 'u' => '₹'],
-       ['k' => 'gst', 'en' => 'GST', 'gu' => 'GST', 'v' => 3, 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST', 'gu' => 'GST', 'v' => kt_rate('gst_gold.rate'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Final price', 'gu' => 'અંતિમ કિંમત', 'f' => '(v.w*v.rate/1000*v.pur/99.9 + v.w*v.mk)*(1 + v.gst/100)', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -940,7 +941,7 @@ return [
        ['k' => 'rate', 'en' => 'Commission rate', 'gu' => 'કમિશન દર', 'v' => 2, 'u' => '%'],
        ['k' => 'bonus', 'en' => 'Fixed bonus / incentive', 'gu' => 'ફિક્સ બોનસ / ઇન્સેન્ટિવ', 'v' => 0, 'u' => '₹'],
        ['k' => 'gst', 'en' => 'GST charged (0 if not registered)', 'gu' => 'લાગતો GST (નોંધણી ન હોય તો 0)', 'v' => 0, 'u' => '%'],
-       ['k' => 'tds', 'en' => 'TDS deducted by payer', 'gu' => 'ચૂકવનાર દ્વારા કપાતો TDS', 'v' => 2, 'u' => '%'],
+       ['k' => 'tds', 'en' => 'TDS deducted by payer', 'gu' => 'ચૂકવનાર દ્વારા કપાતો TDS', 'v' => kt_rate('tds.commission'), 'u' => '%'],
      ],
      'out' => [
        ['en' => 'Net amount received', 'gu' => 'હાથમાં આવતી ચોખ્ખી રકમ', 'f' => '(v.sale*v.rate/100 + v.bonus)*(1 + v.gst/100) - (v.sale*v.rate/100 + v.bonus)*v.tds/100', 'fmt' => 'inr', 'd' => 0, 'big' => 1],
@@ -1102,11 +1103,11 @@ return [
        ['k' => 'q', 'en' => 'Quantity', 'gu' => 'જથ્થો', 'v' => 100],
        ['k' => 'bt', 'en' => 'Brokerage type', 'gu' => 'બ્રોકરેજ પ્રકાર', 'v' => 1, 'opts' => [[1, 'Flat ₹ per order', 'દરેક ઓર્ડર પર ફિક્સ ₹'], [2, '% of turnover', 'ટર્નઓવરના %']]],
        ['k' => 'bv', 'en' => 'Brokerage (₹ per order or %)', 'gu' => 'બ્રોકરેજ (ઓર્ડર દીઠ ₹ અથવા %)', 'v' => 20],
-       ['k' => 'stt', 'en' => 'STT (on buy + sell)', 'gu' => 'STT (ખરીદ + વેચાણ પર)', 'v' => 0.1, 'u' => '%'],
-       ['k' => 'ex', 'en' => 'Exchange transaction charge', 'gu' => 'એક્સચેન્જ ટ્રાન્ઝેક્શન ચાર્જ', 'v' => 0.00297, 'u' => '%'],
-       ['k' => 'sebi', 'en' => 'SEBI fee per crore', 'gu' => 'SEBI ફી (પ્રતિ કરોડ)', 'v' => 10, 'u' => '₹'],
-       ['k' => 'stamp', 'en' => 'Stamp duty (on buy)', 'gu' => 'સ્ટેમ્પ ડ્યુટી (ખરીદ પર)', 'v' => 0.015, 'u' => '%'],
-       ['k' => 'gst', 'en' => 'GST on brokerage & fees', 'gu' => 'બ્રોકરેજ અને ફી પર GST', 'v' => 18, 'u' => '%'],
+       ['k' => 'stt', 'en' => 'STT (on buy + sell)', 'gu' => 'STT (ખરીદ + વેચાણ પર)', 'v' => kt_rate('market.stt'), 'u' => '%'],
+       ['k' => 'ex', 'en' => 'Exchange transaction charge (NSE, incl. IPFT)', 'v' => kt_rate('market.nse'), 'u' => '%'],
+       ['k' => 'sebi', 'en' => 'SEBI fee per crore', 'gu' => 'SEBI ફી (પ્રતિ કરોડ)', 'v' => kt_rate('market.sebi'), 'u' => '₹'],
+       ['k' => 'stamp', 'en' => 'Stamp duty (on buy)', 'gu' => 'સ્ટેમ્પ ડ્યુટી (ખરીદ પર)', 'v' => kt_rate('market.stamp_buy'), 'u' => '%'],
+       ['k' => 'gst', 'en' => 'GST on brokerage & fees', 'gu' => 'બ્રોકરેજ અને ફી પર GST', 'v' => kt_rate('market.gst'), 'u' => '%'],
        ['k' => 'dp', 'en' => 'DP charge on sell', 'gu' => 'વેચાણ પર DP ચાર્જ', 'v' => 15, 'u' => '₹'],
      ],
      'out' => [
