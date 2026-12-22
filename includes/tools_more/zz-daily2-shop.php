@@ -70,7 +70,7 @@ $PFW = '(v.mode == 1 ? min(v.w, ' . $PFC . ') : v.w)';
 $EPS = 'round(min(min(v.w, ' . $PFC . ') * ' . (kt_rate('epf.eps') / 100) . ', ' . $EPSX . '))';
 
 // ESIC
-$ESL = kt_rate('esic.limit'); $ESLs = number_format($ESL); $ESE = kt_rate('esic.employee'); $ESR = kt_rate('esic.employer');
+$ESL = kt_rate('esic_limit.limit'); $ESLs = number_format($ESL); $ESE = kt_rate('esic_rates.employee'); $ESR = kt_rate('esic_rates.employer');
 $ESC = '(v.w > 0 && v.w <= ' . $ESL . ')';
 
 // Staff FTE

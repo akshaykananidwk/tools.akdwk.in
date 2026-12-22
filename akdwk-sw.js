@@ -1,7 +1,12 @@
 /* Krishna Tools service worker: push notifications (notification.akdwk.in) + installable app with an offline page.
  * HTML pages: network first, always fresh from the server (the offline page only when there is no network).
  * /assets/ files with a ?v= version: cache first (a new version has a new URL). Other /assets/ files: network first. Cross-origin requests are not touched. */
-try { importScripts('https://notification.akdwk.in/sdk/push-sw.js'); } catch (e) { /* push stays off if that host is unreachable; the app still works */ }
+// The push handler comes from notification.akdwk.in. app.js registers "/akdwk-sw.js?push=0" in browsers that hold no
+// push subscription for this site, so their worker never contacts that server. Without "?push=0" (people who
+// subscribed earlier, and workers registered before this change) push keeps working as before.
+if (new URL(self.location.href).searchParams.get('push') !== '0') {
+  try { importScripts('https://notification.akdwk.in/sdk/push-sw.js'); } catch (e) { /* push stays off if that host is unreachable; the app still works */ }
+}
 
 const KT_CACHE = 'kt-app-v2';
 const OFFLINE_URL = '/offline.html';

@@ -113,8 +113,9 @@ $orgLd = json_encode(['@context' => 'https://schema.org', '@graph' => [
 <?php if ($gaId): // Google Analytics 4 is loaded by app.js only after the visitor clicks "Allow" (see gaStart) ?>
 <script>KT.ga = <?= json_encode(['id' => $gaId, 'title' => str_starts_with((string) ($cleanPath ?? ''), '/search') ? 'Search Tools — ' . brand_name() : $title], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 <?php endif; ?>
-<!-- Notification.AKDWK.in: analytics -->
-<script src="https://notification.akdwk.in/sdk/v1.js" data-site-id="01m502jvh51tdcjbd8ndhn2fsa" defer></script>
+<?php if (kt_akn_site() !== ''): // Notification.AKDWK.in visit counter: app.js adds its script only after "Allow" (see aknStart), as on akdwk.in ?>
+<script>KT.akn = <?= json_encode(kt_akn_site()) ?>;</script>
+<?php endif; ?>
 <?= $extra_head ?? '' ?>
 <?php
 // BreadcrumbList for every page that shows a breadcrumb, unless the page already outputs one.

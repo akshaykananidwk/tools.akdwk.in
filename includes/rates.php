@@ -92,13 +92,19 @@ function kt_rates(): array {
             'checked' => '2026-12-22', 'confirmed' => true,
             'note' => 'The ₹2,083 EPS maximum is 8.33% of ₹25,000; EPFO had not published a worked table when we checked.',
             'v' => ['ceiling' => 25000, 'rate' => 12, 'eps' => 8.33, 'eps_max' => 2083, 'edli' => 0.5, 'admin' => 0.5, 'interest' => 8.25, 'employer_epf_part' => 3.67]],
-        'esic' => [
-            'title' => 'ESI (ESIC)',
-            'summary' => 'Covers employees with gross wages up to ₹21,000 a month (₹25,000 for persons with disability). Employee 0.75%, employer 3.25%.',
+        'esic_limit' => [
+            'title' => 'ESI coverage limit',
+            'summary' => 'Employees whose wages are up to ₹21,000 a month are covered by ESI; for persons with disability the limit is ₹25,000 a month. Set under the Code on Social Security, 2020 by notification S.O. 6339(E) of 20 November 2026, in force from 21 November 2026 (it replaced rule 50 of the ESI (Central) Rules; the amounts did not change).',
+            'sources' => [['Gazette of India: S.O. 6339(E), Ministry of Labour and Employment, 20 Nov 2026', 'https://egazette.gov.in/WriteReadData/2026/278112.pdf']],
+            'checked' => '2026-12-22', 'confirmed' => true,
+            'v' => ['limit' => 21000, 'limit_pwd' => 25000]],
+        'esic_rates' => [
+            'title' => 'ESI contribution rates',
+            'summary' => 'Employee 0.75% and employer 3.25% of gross wages (4% in all).',
             'sources' => [['ESIC – contribution rates', 'https://www.esic.gov.in/contribution']],
             'checked' => '2026-12-22', 'confirmed' => false,
-            'note' => 'esic.gov.in could not be opened from our server; the values match the rates in force since 1 July 2019 as reported by labour-law firms.',
-            'v' => ['limit' => 21000, 'limit_pwd' => 25000, 'employee' => 0.75, 'employer' => 3.25]],
+            'note' => 'esic.gov.in could not be opened from our server; these are the rates in force since 1 July 2019 as reported by labour-law firms. S.O. 6339(E) sets only the wage limit, not the rates.',
+            'v' => ['employee' => 0.75, 'employer' => 3.25]],
         'bonus' => [
             'title' => 'Statutory bonus (Code on Wages, 2019)',
             'summary' => 'Employees earning up to ₹21,000 a month are eligible. Bonus is worked out on ₹7,000 or the minimum wage, whichever is higher, at 8.33% to 20%.',
@@ -218,8 +224,8 @@ function kt_rate_tools(): array {
         'gold-jewellery-price-calculator' => ['gst_gold'], 'silver-price-calculator' => ['gst_gold'],
         'credit-card-emi-calculator' => ['gst_services'], 'credit-card-minimum-due-interest-calculator' => ['gst_services'],
         'mdr-charges-calculator' => ['gst_services'], 'food-delivery-app-commission-calculator' => ['gst_services'],
-        'pf-contribution-calculator' => ['epf'], 'epf-corpus-calculator' => ['epf'], 'esic-contribution-calculator' => ['esic'],
-        'salary-calculator' => ['epf', 'esic'], 'bonus-calculator' => ['bonus'],
+        'pf-contribution-calculator' => ['epf'], 'epf-corpus-calculator' => ['epf'], 'esic-contribution-calculator' => ['esic_limit', 'esic_rates'],
+        'salary-calculator' => ['epf', 'esic_limit', 'esic_rates'], 'bonus-calculator' => ['bonus'],
         'govt-job-age-limit-calculator' => ['age_central'], 'upsc-age-calculator' => ['age_upsc'],
         'ssc-cgl-age-calculator' => ['age_ssc'], 'retirement-date-calculator' => ['retirement'],
         'ppf-calculator' => ['small_savings'], 'sukanya-samriddhi-calculator' => ['small_savings'], 'nsc-calculator' => ['small_savings'],
@@ -237,7 +243,7 @@ function kt_rate_tools(): array {
 /** Extra settings for the hand-built JS tools (sent to the browser in data-opt). */
 function kt_rates_opt(string $slug): array {
     if ($slug === 'gst-calculator') return ['gst' => kt_rate('gst.slabs'), 'gstOld' => kt_rate('gst.old'), 'gstDef' => kt_rate('gst.default')];
-    if ($slug === 'salary-calculator') return ['pf' => kt_rate('epf.rate'), 'esi' => kt_rate('esic.employee'), 'esiLimit' => kt_rate('esic.limit')];
+    if ($slug === 'salary-calculator') return ['pf' => kt_rate('epf.rate'), 'esi' => kt_rate('esic_rates.employee'), 'esiLimit' => kt_rate('esic_limit.limit')];
     return [];
 }
 

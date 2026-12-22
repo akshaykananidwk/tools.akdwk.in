@@ -52,9 +52,10 @@ window.ktCopy = copy; window.ktDownloadBlob = downloadBlob;
  * Sends exactly three events: page_view (address without ?query or #hash), tool_used (tool name) and
  * house_ad_click (tool + card name). No user ID, and nothing typed into a tool: a guard on the outgoing
  * hits drops every other event (Google's automatic "enhanced measurement" ones too) and strips query strings. */
-const GA_KEY = 'kt-ga-consent';
+// One choice ("Allow" / "No thanks") covers Google Analytics and the Notification.AKDWK.in visit counter.
+const CONSENT_KEY = 'kt-consent';
 const GA_EVENTS = ['page_view', 'tool_used', 'house_ad_click', 'user_engagement'];
-function gaChoice() { try { return localStorage.getItem(GA_KEY) || ''; } catch (e) { return ''; } }
+function consentChoice() { try { return localStorage.getItem(CONSENT_KEY) || ''; } catch (e) { return ''; } }
 function ga(name, params) { try { if (window.ktGaOn && typeof window.gtag === 'function' && GA_EVENTS.includes(name)) window.gtag('event', name, params || {}); } catch (e) {} }
 function pageType() { const p = location.pathname; return p.startsWith('/tool/') ? 'tool' : p.startsWith('/convert/') ? 'converter' : p.startsWith('/category/') ? 'category' : p === '/' ? 'home' : 'page'; }
 function toolInfo() {
@@ -119,6 +120,16 @@ function gaStart() {
   s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(KT.ga.id);
   document.head.appendChild(s);
 }
+// Notification.AKDWK.in visit counter (sets no cookies, stores nothing in the browser). Its script is added only
+// after "Allow", as on akdwk.in; before that the browser never contacts notification.akdwk.in from a page.
+function aknStart() {
+  if (window.ktAknOn || !KT.akn || KT.embed) return;
+  window.ktAknOn = true;
+  const s = document.createElement('script'); s.async = true;
+  s.src = 'https://notification.akdwk.in/sdk/v1.js'; s.setAttribute('data-site-id', KT.akn);
+  document.head.appendChild(s);
+}
+function consentStart() { gaStart(); aknStart(); }
 function gaStop() {
   if (KT.ga) window['ga-disable-' + KT.ga.id] = true;
   const host = location.hostname.split('.');
@@ -127,29 +138,30 @@ function gaStop() {
     document.cookie = n + '=; Max-Age=0; path=/';
   });
 }
-function gaBanner() {
-  if (document.getElementById('ktConsent')) return;
+function consentBanner() {
+  if (document.getElementById('ktConsent') || (!KT.ga && !KT.akn)) return;
   const b = document.createElement('div');
   b.id = 'ktConsent'; b.className = 'kt-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie choice');
-  b.innerHTML = '<p>May we use Google Analytics cookies to count page views and which tools are used? Nothing you type in a tool is sent. '
+  const what = KT.ga ? 'Google Analytics cookies and our own visit counter' : 'our own visit counter (it sets no cookies)';
+  b.innerHTML = '<p>May we use ' + what + ' to count page views and see which tools are used? Nothing you type in a tool is sent. '
     + '<a href="' + KT.url + '/privacy.php">Privacy policy</a></p>'
-    + '<div class="kt-consent-btns"><button type="button" class="btn btn-ghost" data-ga="denied">No thanks</button>'
-    + '<button type="button" class="btn btn-cta" data-ga="granted">Allow</button></div>';
+    + '<div class="kt-consent-btns"><button type="button" class="btn btn-ghost" data-consent="denied">No thanks</button>'
+    + '<button type="button" class="btn btn-cta" data-consent="granted">Allow</button></div>';
   b.addEventListener('click', e => {
-    const v = e.target.closest('[data-ga]'); if (!v) return;
-    const was = gaChoice();
-    try { localStorage.setItem(GA_KEY, v.dataset.ga); } catch (x) {}
+    const v = e.target.closest('[data-consent]'); if (!v) return;
+    const was = consentChoice();
+    try { localStorage.setItem(CONSENT_KEY, v.dataset.consent); } catch (x) {}
     b.remove();
-    if (v.dataset.ga === 'granted') gaStart();
-    else if (was === 'granted') { gaStop(); location.reload(); }
+    if (v.dataset.consent === 'granted') consentStart();
+    else if (was === 'granted') { gaStop(); location.reload(); }   // reload stops the scripts already running
   });
   document.body.appendChild(b);
 }
-function wireGa() {
-  document.querySelectorAll('[data-cookie-settings]').forEach(x => x.addEventListener('click', gaBanner));
-  if (!KT.ga || KT.embed) return;
-  const choice = gaChoice();
-  if (choice === 'granted') gaStart(); else if (!choice) gaBanner();
+function wireConsent() {
+  document.querySelectorAll('[data-cookie-settings]').forEach(x => x.addEventListener('click', consentBanner));
+  if ((!KT.ga && !KT.akn) || KT.embed) return;
+  const choice = consentChoice();
+  if (choice === 'granted') consentStart(); else if (!choice) consentBanner();
   // tool_used: once per page, the first time the visitor works the tool (typing, choosing or pressing a button).
   const box = document.getElementById('toolMount') || document.getElementById('genConvert');
   if (box) { let used = false; const once = () => { if (used) return; used = true; ga('tool_used', toolInfo()); };
@@ -1339,9 +1351,17 @@ function wireInstall() {
     else if (ios) toast('On iPhone: tap the Share button, then “Add to Home Screen”.');
   }));
 }
+// The worker adds the notification.akdwk.in push handler only in browsers that already hold a push subscription
+// for this site (people who subscribed earlier keep getting notifications). Everyone else gets "?push=0": that
+// worker never contacts notification.akdwk.in. The check is local; it sends nothing. See akdwk-sw.js.
 function registerSW() {
   if (!('serviceWorker' in navigator) || !/^https:|^http:\/\/localhost/.test(location.href)) return;
-  window.addEventListener('load', () => navigator.serviceWorker.register((KT.url.replace(/^https?:\/\/[^/]+/, '') || '') + '/akdwk-sw.js').catch(() => {}));
+  const url = (KT.url.replace(/^https?:\/\/[^/]+/, '') || '') + '/akdwk-sw.js';
+  window.addEventListener('load', async () => {
+    let subscribed = false;
+    try { const r = await navigator.serviceWorker.getRegistration(); subscribed = !!(r && r.pushManager && await r.pushManager.getSubscription()); } catch (e) {}
+    navigator.serviceWorker.register(url + (subscribed ? '' : '?push=0')).catch(() => {});
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -1353,7 +1373,7 @@ document.addEventListener('DOMContentLoaded', () => {
   trackRecent();
   showMine();
   wireInstall();
-  wireGa();
+  wireConsent();
 });
 if (!KT.embed) registerSW();
 })();
