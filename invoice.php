@@ -74,9 +74,6 @@ $desc = $plan ? loc($plan, 'name') . ' ' . ($en ? 'Plan' : 'પ્લાન') : 
     .actions { display: none; }
   }
 </style>
-<?php if (kt_akn_site() !== ''): // visit counter only if the visitor clicked "Allow" on the main site (app.js, kt-consent) ?>
-<script>try { if (localStorage.getItem('kt-consent') === 'granted') { var s = document.createElement('script'); s.async = true; s.src = 'https://notification.akdwk.in/sdk/v1.js'; s.setAttribute('data-site-id', <?= json_encode(kt_akn_site()) ?>); document.head.appendChild(s); } } catch (e) {}</script>
-<?php endif; ?>
 </head>
 <body>
 <div class="actions">

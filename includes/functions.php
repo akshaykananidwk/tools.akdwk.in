@@ -54,11 +54,6 @@ function setting(string $key, $default = null) {
 }
 
 /** GA4 Measurement ID from Admin → Settings ('' when empty or not a valid G- ID). Loaded only after visitor consent. */
-/** Notification.AKDWK.in site ID (visit counter). The browser loads its script only after the visitor clicks "Allow". */
-function kt_akn_site(): string {
-    $id = defined('AKN_SITE_ID') ? (string) AKN_SITE_ID : '01m502jvh51tdcjbd8ndhn2fsa';
-    return preg_match('/^[0-9a-z]{26}$/', $id) ? $id : '';
-}
 
 function kt_ga_id(): string {
     $id = strtoupper(trim((string) setting('ga_id', defined('GA_ID') ? GA_ID : '')));
