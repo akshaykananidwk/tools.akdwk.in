@@ -178,6 +178,9 @@ Options -Indexes
   RewriteRule ^convert/([A-Za-z0-9.,%\-]+)/?$ convert.php?slug=$1 [L,QSA]
   # The site is English-only: old Gujarati / Hindi converter URLs go to the English page.
   RewriteRule ^(gu|hi)/convert/(.+?)/?$ /convert/$2 [R=301,L]
+  # IndexNow key file (/<32 hex>.txt), answered from the saved setting.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^([a-f0-9]{32})\.txt$ indexnow-key.php?k=$1 [L]
   # Embeddable tools for other websites (iframe).
   RewriteRule ^embed/([a-z0-9-]+)/?$ embed.php?slug=$1 [L,QSA]
   RewriteRule ^sitemap\.xml$ sitemap.php [L]

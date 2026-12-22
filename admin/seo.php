@@ -67,8 +67,8 @@ admin_head('SEO');
 <?php if ($flash): ?><div class="kt-card p-3 mb-4 text-sm" style="border-color:var(--gold)"><?= e($flash) ?></div><?php endif; ?>
 
 <div class="grid gap-4 md:grid-cols-4 mb-4">
-  <div class="kt-card p-4"><div class="text-xs opacity-60">Converter pages (all)</div><div class="text-2xl font-extrabold"><?= number_format($all['total']) ?></div></div>
-  <div class="kt-card p-4"><div class="text-xs opacity-60">In sitemap / indexable</div><div class="text-2xl font-extrabold" style="color:#059669"><?= number_format($inSitemap) ?></div></div>
+  <div class="kt-card p-4"><div class="text-xs opacity-60">Unit pairs (converter tools)</div><div class="text-2xl font-extrabold"><?= number_format($all['pairs']) ?></div></div>
+  <div class="kt-card p-4"><div class="text-xs opacity-60">Converter URLs in sitemap (pairs + number pages)</div><div class="text-2xl font-extrabold" style="color:#059669"><?= number_format($inSitemap) ?></div></div>
   <div class="kt-card p-4"><div class="text-xs opacity-60">Pairs with number pages</div><div class="text-2xl font-extrabold"><?= $promotedPairs ?></div></div>
   <div class="kt-card p-4"><div class="text-xs opacity-60">Kept from Search Console</div><div class="text-2xl font-extrabold"><?= $keepCount ?></div></div>
 </div>
@@ -138,6 +138,9 @@ $editPath = (string) ($_GET['edit'] ?? ''); $editOv = $ovs[$editPath] ?? ['t' =>
     <div>
       <h2 class="section-title text-lg">SEO report</h2>
       <p class="text-sm opacity-70"><?php if ($report): ?>Last check: <b><?= e($report['at']) ?></b> — <?= number_format($report['checked']) ?> of <?= number_format($report['planned']) ?> pages<?= $report['full'] ? ' (full: every sitemap URL)' : ' (tools, categories and site pages)' ?>, <?= (int) $report['seconds'] ?> s.<?php else: ?>No check has run yet.<?php endif; ?> The full check runs every night (Admin → Cron jobs → "SEO Report").</p>
+      <?php $__lm = (string) setting('cron_last_master_run', ''); if ($__lm === '' || strtotime($__lm) < time() - 3 * 3600): ?>
+        <p class="text-sm mt-2 p-2 rounded" style="background:rgba(220,38,38,.08);color:#b91c1c">⚠ The scheduler has not run <?= $__lm === '' ? 'yet' : 'since ' . e($__lm) ?>, so the nightly SEO check and the Monday IndexNow submission do not happen by themselves. Add the cron command shown in Admin → Cron / Scheduler to cPanel → Cron Jobs (every minute).</p>
+      <?php endif; ?>
     </div>
     <form method="post"><?= csrf_field() ?><input type="hidden" name="run_report" value="1"><button class="btn btn-primary text-sm"><i data-lucide="search-check" class="w-4 h-4"></i> Check tools &amp; pages now</button></form>
   </div>
