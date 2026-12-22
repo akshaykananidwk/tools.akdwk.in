@@ -79,7 +79,10 @@ function kt_tool_reserve(array $tool): array {
         case 'textgen': return [(int) (0.85 * (899 + 132 * $in)), (int) (0.85 * (725 + 64 * $in))];
         case 'card':    return [850, 550];
         case 'doc':     return [1500, 900];
-        default:        return [140, 140];
+        default:
+            static $measured = null;
+            $measured ??= (array) (@include __DIR__ . '/tool_heights.php');
+            return $measured[$tool['slug']] ?? [140, 140];
     }
 }
 
@@ -207,6 +210,9 @@ function render_tool_page(string $slug): void {
           <!-- Action bar (engines wire these up) -->
           <div id="toolActions" class="flex flex-wrap gap-2 mt-4"></div>
         </div>
+
+        <?php // One small card for our own product, below the tool (never inside it). See includes/house_ads.php.
+          require_once __DIR__ . '/house_ads.php'; echo kt_hads_html($tool); ?>
 
         <?php if ($landing) kt_render_tool_landing($landing); ?>
         <?php require_once __DIR__ . '/blog_articles.php'; echo kt_guide_box('/tool/' . $tool['slug']); ?>

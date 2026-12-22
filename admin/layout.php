@@ -24,6 +24,7 @@ function admin_nav_links(): array {
         ['cron.php',       'clock',            'Cron / Scheduler'],
         ['logs.php',       'scroll-text',      'Logs'],
         ['seo.php',        'search-check',     'SEO'],
+        ['house_ads.php',  'megaphone',        'House Ads'],
         ['ak_earn.php',    'handshake',        'AK Earn'],
         ['settings.php',   'settings',         'Settings'],
         ['backup.php',     'database-backup',  'Backup'],

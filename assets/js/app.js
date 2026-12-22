@@ -143,6 +143,27 @@ function startTracking() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') beacon('ping'); });
 }
 
+/* ---------- House ad (our own products): count a view when half the card is on screen, and clicks ---------- */
+function houseAd() {
+  const c = document.querySelector('[data-hads]'); if (!c) return;
+  const send = e => {
+    const body = JSON.stringify({ e, id: +c.dataset.hads, s: c.dataset.hadsSlug });
+    const url = KT.url + '/api/housead.php';
+    if (navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))) return;
+    fetch(url, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(() => {});
+  };
+  let clicked = false;
+  c.addEventListener('click', ev => { if (!clicked && ev.target.closest('a')) { clicked = true; send('click'); } });
+  if (!('IntersectionObserver' in window)) return;
+  // Start watching only after the page and the tool have finished loading, so the card is not
+  // counted while the tool is still being drawn above it.
+  const watch = () => setTimeout(() => {
+    const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); send('imp'); } }, { threshold: 0.5 });
+    io.observe(c);
+  }, 1000);
+  if (document.readyState === 'complete') watch(); else window.addEventListener('load', watch, { once: true });
+}
+
 /* ---------- WhatsApp share ---------- */
 function waShareText(text) {
   if (KT.loggedIn) {
@@ -1235,6 +1256,7 @@ document.addEventListener('DOMContentLoaded', () => {
   mountTool();
   wireSearch();
   startTracking();
+  houseAd();
   festivalParticles();
   trackRecent();
   showMine();

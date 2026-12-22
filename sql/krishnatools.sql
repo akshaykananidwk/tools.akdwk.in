@@ -321,3 +321,28 @@ SET foreign_key_checks = 1;
 -- Seed data (categories, tools, plans, templates, blog, admin, settings)
 -- is inserted programmatically by the installer from the PHP registries so
 -- it always stays in sync with /includes/tools_registry.php.
+
+-- House ads: one small card for our own products below each tool (includes/house_ads.php)
+CREATE TABLE IF NOT EXISTS `{{PREFIX}}house_ads` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `title` VARCHAR(120) NOT NULL,
+  `body` VARCHAR(255) NOT NULL DEFAULT '',
+  `cta` VARCHAR(40) NOT NULL DEFAULT 'Learn more',
+  `url` VARCHAR(255) NOT NULL,
+  `cats` VARCHAR(500) NOT NULL DEFAULT '',
+  `keywords` VARCHAR(500) NOT NULL DEFAULT '',
+  `priority` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `{{PREFIX}}house_ad_stats` (
+  `ad_id` INT UNSIGNED NOT NULL,
+  `day` DATE NOT NULL,
+  `slug` VARCHAR(120) NOT NULL,
+  `imps` INT UNSIGNED NOT NULL DEFAULT 0,
+  `clicks` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`ad_id`, `day`, `slug`),
+  INDEX `has_day` (`day`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

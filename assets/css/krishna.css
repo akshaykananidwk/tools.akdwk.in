@@ -191,3 +191,17 @@ body {
 .kt-prose th,.kt-prose td{border:1px solid var(--border);padding:.45rem .6rem;text-align:left;white-space:nowrap}
 .kt-prose th{background:rgba(30,58,138,.07)}
 .kt-prose > :first-child{margin-top:0}
+
+/* House ad: one small card for our own product, below the tool (includes/house_ads.php) */
+.hads { position: relative; padding: 14px 16px 12px; border-style: dashed; }
+.hads:hover { transform: none; box-shadow: none; }
+.hads-label { position: absolute; top: 6px; right: 12px; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; opacity: .55; }
+.hads-link { display: block; text-decoration: none; color: inherit; padding-right: 64px; }
+.hads-title { display: block; font-weight: 700; color: var(--krishna-blue); line-height: 1.3; }
+[data-theme="dark"] .hads-title { color: var(--gold-soft); }
+.hads-body { display: block; font-size: 13px; opacity: .8; margin-top: 2px; line-height: 1.4; }
+.hads-cta { display: inline-block; font-size: 13px; font-weight: 600; margin-top: 6px; color: var(--peacock-teal); }
+.hads-link:hover .hads-cta { text-decoration: underline; }
+[data-theme="dark"] .hads-cta { color: #5eead4; }
+.hads-host { font-weight: 400; opacity: .7; }
+@media (max-width: 480px) { .hads-link { padding-right: 0; padding-top: 6px; } }
