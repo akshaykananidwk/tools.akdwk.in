@@ -69,6 +69,26 @@ $popular = [
 </section>
 
 <!-- Category filter chips -->
+<?php // Newest tools (December 2026 batch): a few from each pack, linked from the home page so people and Google find them.
+$__new = ['ldl-cholesterol-calculator-friedewald', 'hba1c-to-average-blood-sugar-calculator', 'running-pace-calculator', 'intermittent-fasting-calculator', 'blood-type-calculator-parents-child', 'conception-date-calculator',
+  'loan-tenure-calculator', 'outstanding-loan-balance-calculator', 'credit-card-emi-calculator', 'sip-vs-lumpsum-calculator', 'roi-calculator', 'depreciation-calculator',
+  'standard-deviation-calculator', 'prime-factorization-calculator', 'permutation-combination-calculator', 'gpa-calculator-4-scale', 'decimal-to-fraction-converter', 'logarithm-calculator',
+  'cash-denomination-calculator', 'volumetric-weight-calculator', 'ac-electricity-cost-calculator', 'oven-temperature-converter', 'flight-duration-calculator', 'milk-bill-calculator'];
+$__nt = array_values(array_filter(array_map(fn($s) => kt_tool($s), $__new))); ?>
+<?php if ($__nt): ?>
+<section class="mt-8" aria-labelledby="newTitle">
+  <h2 id="newTitle" class="section-title text-xl mb-3">🆕 New Tools This Month</h2>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+    <?php foreach ($__nt as $nt): ?>
+      <a href="<?= SITE_URL ?>/tool/<?= e($nt['slug']) ?>" class="kt-card p-3 flex items-center gap-2 hover:border-[color:var(--gold)]">
+        <i data-lucide="<?= e($nt['icon']) ?>" class="w-4 h-4 shrink-0" style="color:var(--peacock-teal)"></i>
+        <span class="text-sm font-semibold leading-tight"><?= e(preg_replace('/\s*[(–].*$/u', '', $nt['name_en'])) ?></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <div id="categories" class="flex gap-2 overflow-x-auto py-6 -mx-1 px-1 scrollbar-none">
   <button class="cat-chip active" data-cat="all"><?= t('all_categories') ?></button>
   <?php foreach ($cats as $c): ?>
