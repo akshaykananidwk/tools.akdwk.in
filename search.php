@@ -21,6 +21,9 @@ if ($q !== '') {
     }
     usort($scored, fn($a, $b) => $b[0] <=> $a[0]);
     $results = array_map(fn($x) => $x[1], $scored);
+    // Count the words for Admin → Full Report (only the words and the number of tools found; nothing about who searched).
+    require_once __DIR__ . '/includes/report.php';
+    kt_search_log($q, count($results));
 }
 
 $en = current_lang() === 'en';

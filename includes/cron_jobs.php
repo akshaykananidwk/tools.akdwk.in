@@ -17,6 +17,7 @@
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/whatsapp.php';
 require_once __DIR__ . '/analytics.php';
+require_once __DIR__ . '/gsc_api.php';
 
 /* ================= Queue helpers (used by any feature) ================= */
 
@@ -123,6 +124,13 @@ function kt_cron_jobs(): array {
         'key' => 'seo_report', 'name' => 'SEO Report (crawl all sitemap pages)',
         'group' => 'reports', 'schedule' => 'cron:10 3 * * *', 'default_enabled' => true,
         'handler' => 'kt_job_seo_report',
+    ],
+
+    // ── Google Search Console: copy yesterday's search words / pages into the Full Report (only when connected) ─
+    [
+        'key' => 'gsc_sync', 'name' => 'Google Search Console: copy daily numbers',
+        'group' => 'reports', 'schedule' => 'cron:20 6 * * *', 'default_enabled' => true,
+        'handler' => 'kt_job_gsc_sync',
     ],
 
     // ── Daily admin report (off by default) ────────────────────────────
