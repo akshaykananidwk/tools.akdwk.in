@@ -17,5 +17,7 @@ Thumbs.db
 !/uploads/backups/.htaccess
 /uploads/cron/*
 logs/seo_report.json
+/logs/report_cache/
+/logs/gsc.json
 # IndexNow key file (created per site by includes/indexnow.php)
 /[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*.txt
