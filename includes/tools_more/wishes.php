@@ -925,7 +925,7 @@ return [
      'en' => 'Happy New Year Wishes in Gujarati (1 January)', 'gu' => 'હેપ્પી ન્યૂ યર શુભેચ્છા ગુજરાતીમાં (1 જાન્યુઆરી)',
      'de' => 'Happy New Year wishes for 1 January in Gujarati and English, with the year filled in, for WhatsApp.',
      'dg' => '1 જાન્યુઆરીના નવા વર્ષ માટે વર્ષ સાથે ગુજરાતી અને અંગ્રેજી શુભેચ્છાઓ, WhatsApp માટે.',
-     'in' => [['k' => 'year', 'en' => 'New year', 'gu' => 'નવું વર્ષ', 'v' => '2027', 't' => 'text'], $from()],
+     'in' => [['k' => 'year', 'en' => 'New year', 'gu' => 'નવું વર્ષ', 'v' => (string) ((int) date('Y') + ((int) date('n') >= 3 ? 1 : 0)), 't' => 'text'], $from()],
      'tpl_gu' => [
        "🎉 Happy New Year {year}! 🎉\nનવું વર્ષ આપના જીવનમાં નવી ખુશીઓ, નવી સફળતા અને સારું સ્વાસ્થ્ય લાવે.\n- {from}",
        "નવું કેલેન્ડર, નવા સપના અને નવી શરૂઆત ✨\n{year}નું વર્ષ આપના માટે સૌથી શ્રેષ્ઠ બને!",

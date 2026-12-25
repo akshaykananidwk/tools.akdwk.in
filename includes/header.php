@@ -135,6 +135,11 @@ if (!empty($breadcrumb) && !str_contains((string) ($extra_head ?? ''), 'Breadcru
 </script>
 
 
+<?php // A festival within a week: one ribbon linking to its ready wishes.
+$__sn = array_values(array_filter(kt_season_tools(1), fn($x) => $x[1]['days'] <= 7 && $x[1]['days'] >= 0));
+if ($__sn && ($page_canonical ?? '') !== SITE_URL . '/tool/' . $__sn[0][0]['slug']): [$__st, $__ss] = $__sn[0]; ?>
+<a href="<?= SITE_URL ?>/tool/<?= e($__st['slug']) ?>" class="festival-ribbon text-sm block">🎉 <?= e($__ss['label']) ?> is <?= e(kt_season_when($__ss)) ?> — <?= e(kt_season_name($__st, $__ss)) ?>, ready to copy &amp; send →</a>
+<?php endif; ?>
 <?php if ($fest === 'janmashtami'): ?>
 <div class="festival-ribbon text-sm">🦚 Happy Janmashtami from Krishna Tools! 🎉</div>
 <?php endif; ?>

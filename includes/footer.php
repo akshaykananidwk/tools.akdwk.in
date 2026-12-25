@@ -41,6 +41,14 @@ $waShop = normalize_phone(setting('shop_whatsapp', setting('wa_sender', '9199781
          target="_blank" rel="noopener" class="text-[color:var(--peacock-teal)] hover:underline mt-1 inline-block">Google Maps 📍</a>
     </div>
   </div>
+  <?php if ($__ft = kt_season_tools(4)): ?>
+  <div class="max-w-7xl mx-auto px-4 pb-4 text-sm text-center">
+    <span class="font-semibold">🎉 Coming up:</span>
+    <?php foreach ($__ft as [$__t, $__s]): ?>
+      <a class="inline-block mx-2 opacity-80 hover:text-[color:var(--saffron)]" href="<?= SITE_URL ?>/tool/<?= e($__t['slug']) ?>"><?= e(kt_season_name($__t, $__s)) ?></a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
   <div class="text-center py-4 hare-krishna-mark text-[color:var(--gold)]">Hare Krishna Hare Krishna, Krishna Krishna Hare Hare</div>
   <div class="text-center pb-6 text-xs opacity-60">© <?= date('Y') ?> <?= e(brand_name()) ?> · <?= e(setting('shop_name', 'AK Computer')) ?>, Dwarka</div>
 </footer>

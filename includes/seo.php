@@ -218,6 +218,8 @@ function kt_seo_title(array $t): string {
     ];
     if (isset($fixed[$t['slug']])) return $fixed[$t['slug']];
     $name = $t['name_en'];
+    // A festival that is coming up: people search with the year ("happy new year wishes in gujarati 2027").
+    if ($season = kt_season_for($t['slug'])) $name = kt_season_name($t, $season);
     $eng = $t['engine'] ?? '';
     $isFile = kt_is_bulk($t) || preg_match('/^(img|pdf|heic|passport|signature|dpi|exif|sheet-to|excel|json-excel|csv|server-convert)/', $eng);
     $hooks = match (true) {

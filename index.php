@@ -39,6 +39,21 @@ require __DIR__ . '/includes/header.php';
 <!-- This device's favourites + recently used tools (filled by app.js, hidden when empty) -->
 <section id="ktMine" class="hidden mt-8"></section>
 
+<!-- Coming up: wishes and cards for the next festivals (includes/seasonal.php), so people and Google find them in time -->
+<?php if ($__season = kt_season_tools(6)): ?>
+<section class="mt-8" aria-labelledby="seasonTitle">
+  <h2 id="seasonTitle" class="section-title text-xl mb-3">🎉 Coming Up — Wishes Ready to Send</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+    <?php foreach ($__season as [$st, $ss]): ?>
+      <a href="<?= SITE_URL ?>/tool/<?= e($st['slug']) ?>" class="kt-card p-3 flex items-center gap-2 hover:border-[color:var(--gold)]">
+        <i data-lucide="<?= e($st['icon']) ?>" class="w-5 h-5 shrink-0" style="color:var(--saffron)"></i>
+        <span class="min-w-0"><span class="block text-sm font-bold leading-tight"><?= e(kt_season_name($st, $ss)) ?></span><span class="block text-[11px] opacity-60 truncate"><?= e($ss['label']) ?> · <?= e(kt_season_when($ss)) ?></span></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <!-- Most popular: what people search for most (converters + tools), linked from the home page so Google sees them as important -->
 <?php
 $popular = [
