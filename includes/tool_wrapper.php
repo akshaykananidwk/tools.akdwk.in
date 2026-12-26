@@ -204,9 +204,11 @@ function render_tool_page(string $slug): void {
                data-allowed="<?= $access['allowed'] ? 1 : 0 ?>"
                data-watermark="<?= $access['watermark'] ? 1 : 0 ?>"
                data-maxmb="<?= (int) $access['max_mb'] ?>"
-               data-opt='<?= e(json_encode(kt_strip_gu(($tool['opt'] ?? []) + kt_rates_opt((string) $tool['slug'])) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
+               data-opt='<?= e(json_encode(kt_public_opt($tool) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
+            <?php if ($tool['engine'] === 'textgen' && $access['allowed']): echo kt_textgen_html(kt_public_opt($tool)); else: ?>
             <div class="text-center py-8"><div class="chakra-loader mx-auto"></div>
               <p class="opacity-60 mt-3"><?= t('processing') ?></p></div>
+            <?php endif; ?>
           </div>
 
           <!-- Action bar (engines wire these up) -->
@@ -306,6 +308,39 @@ function kt_strip_gu($v) {
         $out[$k] = is_string($x) ? kt_strip_gu_str($x) : kt_strip_gu($x);
     }
     return $out;
+}
+
+/**
+ * Message tools whose name promises Gujarati ("Diwali Wishes in Gujarati"). The site's own text is
+ * English, but here the Gujarati messages are the product, so they must stay on the page.
+ */
+function kt_wants_gu(array $tool): bool {
+    return ($tool['engine'] ?? '') === 'textgen' && !empty($tool['opt']['tpl_gu'])
+        && preg_match('/gujarati/i', $tool['slug'] . ' ' . ($tool['name_en'] ?? '')) === 1;
+}
+
+/** A tool's settings as sent to the browser. */
+function kt_public_opt(array $tool): array {
+    $o = kt_strip_gu(($tool['opt'] ?? []) + kt_rates_opt((string) $tool['slug']));
+    if (kt_wants_gu($tool)) $o['tpl_gu'] = $tool['opt']['tpl_gu'];
+    return $o;
+}
+
+/** The ready messages as plain HTML, so they are in the page before (and without) JavaScript; the engine replaces this. */
+function kt_textgen_html(array $opt): string {
+    $rep = [];
+    foreach ($opt['in'] ?? [] as $i) {
+        $o = $i['opts'][0] ?? null;
+        $rep['{' . $i['k'] . '}'] = (string) ($i['v'] ?? (is_array($o) ? ($o['v'] ?? $o[0] ?? '') : ($o ?? '')));
+    }
+    $h = '';
+    foreach (['tpl_gu' => ['Gujarati messages', 'gu'], 'tpl_en' => [empty($opt['tpl_gu']) ? 'Ready-to-use text' : 'English messages', 'en']] as $k => [$title, $lang]) {
+        if (empty($opt[$k])) continue;
+        $h .= '<h3 class="section-title text-lg mt-4 mb-3">' . $title . '</h3><div class="grid gap-3">';
+        foreach ($opt[$k] as $t) $h .= '<div class="kt-card p-4" lang="' . $lang . '" style="white-space:pre-wrap">' . e(trim(strtr($t, $rep))) . '</div>';
+        $h .= '</div>';
+    }
+    return $h;
 }
 
 /** In formula strings T("ગુજરાતી", "English") picks the English text, so the Gujarati half is emptied; any other Gujarati/Hindi string is emptied too. */

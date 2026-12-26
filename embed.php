@@ -48,7 +48,7 @@ foreach (['css/krishna.css', 'css/tailwind.css'] as $f) { $p = __DIR__ . '/asset
          data-slug="<?= e($slug) ?>" data-cat="<?= e($tool['cat']) ?>" data-toolid="<?= (int) $tool['db_id'] ?>"
          data-premium="<?= (int) !empty($tool['is_premium']) ?>" data-allowed="<?= $access['allowed'] ? 1 : 0 ?>"
          data-watermark="<?= $access['watermark'] ? 1 : 0 ?>" data-maxmb="<?= (int) $access['max_mb'] ?>"
-         data-opt='<?= e(json_encode(kt_strip_gu(($tool['opt'] ?? []) + kt_rates_opt((string) $tool['slug'])) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
+         data-opt='<?= e(json_encode(kt_public_opt($tool) ?: new stdClass, JSON_UNESCAPED_UNICODE)) ?>'>
       <div class="text-center py-8"><div class="chakra-loader mx-auto"></div></div>
     </div>
     <div id="toolActions" class="flex flex-wrap gap-2 mt-4"></div>

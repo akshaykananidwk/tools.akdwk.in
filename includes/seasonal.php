@@ -25,9 +25,9 @@ const KT_SEASON_DAYS_AFTER = 1;
  */
 function kt_festival_calendar(): array {
     return [
-        ['md' => '01-01', 'label' => 'New Year', 'tools' => ['happy-new-year-wishes-gujarati']],
+        ['md' => '01-01', 'label' => 'New Year', 'tools' => ['happy-new-year-wishes-gujarati', 'new-year-greeting-card-maker']],
         ['md' => '01-14', 'label' => 'Uttarayan (Makar Sankranti)', 'tools' => ['uttarayan-makar-sankranti-wishes', 'uttarayan-kite-festival-card-maker']],
-        ['md' => '01-26', 'label' => 'Republic Day', 'tools' => ['republic-day-wishes-gujarati']],
+        ['md' => '01-26', 'label' => 'Republic Day', 'tools' => ['republic-day-wishes-gujarati', 'republic-day-card-maker']],
         ['md' => '05-01', 'label' => 'Gujarat Sthapana Divas', 'tools' => ['gujarat-sthapana-divas-wishes']],
         ['md' => '08-15', 'label' => 'Independence Day', 'tools' => ['independence-day-wishes-gujarati']],
         ['md' => '09-05', 'label' => "Teachers' Day", 'tools' => ['teachers-day-wishes-messages']],

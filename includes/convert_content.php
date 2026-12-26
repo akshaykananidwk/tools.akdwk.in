@@ -71,9 +71,32 @@ function gen_extra_pairs(): array {
     return $set;
 }
 
+/**
+ * Larger amounts people ask for where the site does get clicks: Indian units ("300 quintal in kg",
+ * "1500 kg to quintal") and hours to days ("how many days is 720 hours").
+ */
+function gen_big_values(string $from, string $to): array {
+    if (array_intersect([$from, $to], ['quintal', 'tola', 'bigha', 'guntha', 'maund']))
+        return [110, 120, 125, 130, 140, 160, 175, 180, 300, 350, 400, 450, 600, 700, 750, 800, 900, 1200, 1500, 2000, 2500, 3000, 5000, 10000];
+    if ($from . '>' . $to === 'hour>day') return [120, 125, 130, 140, 144, 160, 168, 180, 300, 350, 400, 450, 600, 700, 720, 750, 800, 900, 1500, 2000, 3000, 5000, 10000, 20000];
+    return [];
+}
+
+/**
+ * Time in whole units, the answer people really want: 500 hours → "20 days 20 hours", 62 minutes → "1 hour 2 minutes".
+ * '' when it adds nothing (exact, or less than one larger unit).
+ */
+function gen_time_split(array $p): string {
+    $n = ['hour>day' => 24, 'minute>hour' => 60, 'second>minute' => 60, 'day>week' => 7][$p['from'] . '>' . $p['to']] ?? 0;
+    $v = (float) ($p['value'] ?? 0);
+    if (!$n || $v != floor($v) || $v <= $n || fmod($v, $n) == 0.0) return '';
+    $big = (int) floor($v / $n); $rest = (int) fmod($v, $n);
+    return "$big {$p['to']}" . ($big === 1 ? '' : 's') . " $rest {$p['from']}" . ($rest === 1 ? '' : 's');
+}
+
 /** Number pages that exist (linked + in the sitemap) for a pair. Other numbers still work but are noindex. */
 function gen_value_pages_for(string $from, string $to): array {
-    if (gen_is_promoted_pair($from, $to)) return gen_index_values();
+    if (gen_is_promoted_pair($from, $to)) return array_merge(gen_index_values(), gen_big_values($from, $to));
     // Other pairs Google already shows: the everyday values stay indexed.
     require_once __DIR__ . '/gsc_pairs.php';
     return isset(gen_gsc_pairs()['common'][$from . '>' . $to]) ? gen_common_values() : [];
@@ -217,6 +240,8 @@ function gen_page_content(array $p): array {
         ? "$vs $fs in $ts is $rs. " . ($fm['op'] === 'formula' ? 'Formula: ' . $fm['text'] . '.' : ($fm['op'] === 'divide' ? "Divide the $fs value by " . gen_n($fm['div']) . '.' : ($fm['op'] === 'inverse' ? 'Formula: ' . $fm['text'] . '.' : "Multiply the $fs value by " . gen_n($fm['factor']) . '.')))
         : ($fm['op'] === 'formula' ? "$fs to $ts formula: " . $fm['text'] : ($fm['op'] === 'divide' ? "$fs to $ts: divide by " . gen_n($fm['div']) : ($fm['op'] === 'inverse' ? "$fs to $ts: " . $fm['text'] : "$fs to $ts: multiply by " . gen_n($fm['factor']))));
 
+    if (($split = gen_time_split($p)) !== '') $answerSub = "That is $split. " . $answerSub;
+
     // ---- Intro ----
     $intro = $value !== null ? gen_pick($seed, [
         "If you have $vs $fP and want the same amount in $tP, the answer is <b>$rs $ts</b>. People search this as “$vs $fs to {$ts}”, “{$vs}{$fs} to {$ts}” or “$vs $fs in {$tP}” — all mean the same conversion, worked out below with the formula and steps.",
@@ -274,6 +299,7 @@ function gen_page_content(array $p): array {
     // The question form people type: "How many days is 500 hours?"
     $howQ = gen_how_many($p, ['fN' => $fN, 'fP' => $fP]);
     if ($value !== null) $faq[] = [$howQ, ucfirst("$vs " . (abs($v - 1) < 1e-12 ? strtolower($fN) : $fP) . " is $rs " . (abs($r - 1) < 1e-12 ? strtolower($tN) : $tP) . '.')];
+    if ($split !== '') $faq[] = ["How long is $vs $fP?", "$vs $fP is $split, or $rs $tP as a decimal."];
     $faq[] = [$value === null && gen_is_word_unit($to) ? $howQ : "How many $tP are in 1 $fN?", "1 $fN = " . gen_n($one) . " $tP (1 $fs = " . gen_n($one) . " $ts)."];
     $faq[] = ["How do I convert $fs to $ts?", strip_tags($formula)];
     if ($value !== null) $faq[] = ["What is $vs $fs in $ts?", "$vs $fN = $rs $tN."];
@@ -395,6 +421,7 @@ function gen_seo_title(array $p, array $C): string {
             $v = gen_plain($vv); $r = gen_title_num($rr);
             $A = gen_title_unit($p['from'], $cat, $vv); $B = gen_title_unit($p['to'], $cat, 2); $Br = gen_title_unit($p['to'], $cat, (float) $r);
             $Bans = gen_is_word_unit($p['to']) ? $Br : $ts;
+            if (($sp = gen_time_split($p)) !== '' && mb_strlen("$v $A to $B = $r $Bans ($sp)") <= 65) return "$v $A to $B = $r $Bans ($sp)";
             foreach (gen_title_hooks($p, ["$v $A to $B = $r $Bans", "$v $A in $B = $r $Bans"], "$v $A in $B") as $t) if (mb_strlen($t) <= 65) return $t;
             return "$v $fs to $ts = $r $ts";
         }
@@ -445,6 +472,7 @@ function gen_seo_desc(array $p, array $C): string {
     $f = $C['formula_text'];
     if ($p['value'] !== null) {
         $v = gen_plain($p['value']); $r = gen_plain(gen_convert($p['cat'], $p['value'], $p['from'], $p['to']));
+        if (($sp = gen_time_split($p)) !== '') return "$v {$C['fP']} = $sp ($r " . $C['tP'] . "). See how it is worked out, a full {$C['fN']} to {$C['tN']} chart and nearby values. Free, no sign-up.";
         $d = "$v $fs = $r $ts. Formula: $f. See the $fs to $ts chart, worked steps and nearby values — free, no sign-up.";
     } elseif ($p['cat'] === 'temperature') {
         $d = "Convert $fs to $ts with the formula $f. 37 $fs = " . gen_plain(gen_convert('temperature', 37, $p['from'], $p['to'])) . " $ts. Solved examples and a full table. Free, instant.";
