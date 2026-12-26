@@ -10,11 +10,13 @@ require_once __DIR__ . '/bootstrap.php';
 function kt_shop(): array {
     $phone = setting('shop_phone', '9978123146');
     return [
-        'name' => setting('shop_name', 'AK Computer'),
+        'name' => kt_business_name(),
         'address' => kt_en_text(setting('shop_address', 'Dwarka, Gujarat'), 'Dwarka, Gujarat'),
         'city' => 'Dwarka, Devbhumi Dwarka district, Gujarat 361335, India',
-        'phone' => $phone,
+        'phone' => kt_phone_show($phone),
+        'tel' => kt_phone_e164($phone),
         'wa' => normalize_phone(setting('shop_whatsapp', setting('wa_sender', '919978123146'))),
+        'wa_show' => kt_phone_show((string) setting('shop_whatsapp', setting('wa_sender', '919978123146'))),
         'email' => setting('shop_email', setting('contact_email', '')),
         'hours' => setting('shop_hours', ''),
     ];
@@ -49,7 +51,7 @@ function kt_legal_page(string $title, string $desc, string $updated, array $sect
       </article>
       <div class="kt-card p-5 mt-5 text-sm">
         <b><?= e($shop['name']) ?></b> · <?= e($shop['address']) ?><br>
-        Phone / WhatsApp: <a class="underline" href="https://wa.me/<?= e($shop['wa']) ?>"><?= e($shop['phone']) ?></a><?php if ($shop['email']): ?> · Email: <a class="underline" href="mailto:<?= e($shop['email']) ?>"><?= e($shop['email']) ?></a><?php endif; ?>
+        Phone: <a class="underline" href="tel:<?= e($shop['tel']) ?>"><?= e($shop['phone']) ?></a> · WhatsApp: <a class="underline" href="https://wa.me/<?= e($shop['wa']) ?>"><?= e($shop['wa_show']) ?></a><?php if ($shop['email']): ?> · Email: <a class="underline" href="mailto:<?= e($shop['email']) ?>"><?= e($shop['email']) ?></a><?php endif; ?>
         <div class="mt-2 opacity-80"><?php foreach (kt_trust_links() as $l => $u): ?><a class="underline mr-3" href="<?= SITE_URL . $u ?>"><?= e($l) ?></a><?php endforeach; ?></div>
       </div>
     </div>

@@ -141,7 +141,7 @@ function consentBanner() {
   if (document.getElementById('ktConsent') || !KT.ga) return;
   const b = document.createElement('div');
   b.id = 'ktConsent'; b.className = 'kt-consent'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Cookie choice');
-  b.innerHTML = '<p>May we use Google Analytics cookies to count page views and see which tools are used? Nothing you type in a tool is sent. '
+  b.innerHTML = '<p>May we count visits with Google Analytics cookies? What you type is never sent. '
     + '<a href="' + KT.url + '/privacy.php">Privacy policy</a></p>'
     + '<div class="kt-consent-btns"><button type="button" class="btn btn-ghost" data-consent="denied">No thanks</button>'
     + '<button type="button" class="btn btn-cta" data-consent="granted">Allow</button></div>';
@@ -158,7 +158,11 @@ function wireConsent() {
   document.querySelectorAll('[data-cookie-settings]').forEach(x => x.addEventListener('click', consentBanner));
   if (!KT.ga || KT.embed) return;
   const choice = consentChoice();
-  if (choice === 'granted') gaStart(); else if (!choice) consentBanner();
+  if (choice === 'granted') gaStart(); else if (!choice) {
+    // Ask when the visitor starts using the page (or after 8 s), so the question never covers the answer first.
+    const evs = ['scroll', 'pointerdown', 'keydown'], ask = () => { evs.forEach(x => removeEventListener(x, ask)); clearTimeout(tm); if (!consentChoice()) consentBanner(); };
+    const tm = setTimeout(ask, 8000); evs.forEach(x => addEventListener(x, ask, { passive: true }));
+  }
   // tool_used: once per page, the first time the visitor works the tool (typing, choosing or pressing a button).
   const box = document.getElementById('toolMount') || document.getElementById('genConvert');
   if (box) { let used = false; const once = () => { if (used) return; used = true; ga('tool_used', toolInfo()); };
@@ -204,14 +208,23 @@ function loadCss(url) {
 }
 async function need(...keys) { for (const k of keys) await loadScript(CDN[k]); }
 
+/* ---------- CSRF token: in the page for visitors with a session, else fetched once on first use ---------- */
+let _csrf = null;
+function csrf() {
+  if (KT.csrf) return Promise.resolve(KT.csrf);
+  if (!_csrf) _csrf = fetch(KT.url + '/api/csrf.php', { cache: 'no-store', credentials: 'same-origin' })
+    .then(r => r.json()).then(d => (KT.csrf = d.csrf)).catch(e => { _csrf = null; throw e; });
+  return _csrf;
+}
+
 /* ---------- Usage log (fire and forget) ---------- */
 function logUsage(toolId) {
   if (!toolId) return;
   const m = document.getElementById('toolMount');
-  fetch(KT.url + '/api/tool_log.php', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': KT.csrf },
+  csrf().then(tok => fetch(KT.url + '/api/tool_log.php', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': tok },
     body: JSON.stringify({ tool_id: toolId, v: visitorId(), s: m ? m.dataset.slug : '', p: location.pathname }),
-  }).catch(() => {});
+  })).catch(() => {});
 }
 
 /* ---------- First-party analytics beacon (admin → Live Analytics) ---------- */
@@ -267,10 +280,10 @@ function waShareText(text) {
   if (KT.loggedIn) {
     const num = prompt(T('WhatsApp નંબર (91XXXXXXXXXX):', 'WhatsApp number (91XXXXXXXXXX):'));
     if (!num) return;
-    fetch(KT.url + '/api/share.php', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': KT.csrf },
+    csrf().then(tok => fetch(KT.url + '/api/share.php', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': tok },
       body: JSON.stringify({ number: num, message: text }),
-    }).then(r => r.json()).then(d => toast(d.ok ? T('મોકલ્યું! 🦚', 'Sent! 🦚') : (d.error || 'Failed'), !d.ok))
+    })).then(r => r.json()).then(d => toast(d.ok ? T('મોકલ્યું! 🦚', 'Sent! 🦚') : (d.error || 'Failed'), !d.ok))
       .catch(() => window.open('https://wa.me/?text=' + encodeURIComponent(text)));
   } else {
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
@@ -294,7 +307,7 @@ async function waShareFile(blob, filename, caption) {
   fd.append('file', blob, filename); fd.append('number', num); fd.append('message', caption || '');
   toast(T('મોકલી રહ્યા છીએ...', 'Sending...'));
   try {
-    const r = await fetch(KT.url + '/api/share.php', { method: 'POST', headers: { 'X-CSRF': KT.csrf }, body: fd });
+    const r = await fetch(KT.url + '/api/share.php', { method: 'POST', headers: { 'X-CSRF': await csrf() }, body: fd });
     const d = await r.json();
     toast(d.ok ? T('મોકલ્યું! 🦚', 'Sent! 🦚') : (d.error || 'Failed'), !d.ok);
   } catch (e) { toast('Failed', true); }
@@ -456,7 +469,7 @@ function renderCalc(mount, spec, ctx) {
     form.appendChild(col);
   });
   mount.appendChild(form);
-  const out = el('<div class="mt-5"></div>'); mount.appendChild(out);
+  const out = el('<div class="mt-5" role="status" aria-live="polite"></div>'); mount.appendChild(out);
 
   function readState() {
     (spec.fields || []).forEach(f => {
@@ -510,8 +523,8 @@ function reg(name, fn) { Engines[name] = fn; }
 function regCalc(name, specFn) { reg(name, (mount, opt, ctx) => renderCalc(mount, specFn(opt), ctx)); }
 
 /* ---------- Codec bitrate table (kbps) for CCTV, by MP & codec ---------- */
-const MP_KBPS = { // approximate H.264 CBR kbps at 15fps
-  '1': 2048, '2': 4096, '3': 6144, '4': 8192, '5': 10240, '8': 16384, '12': 24576,
+const MP_KBPS = { // planning figures: H.264 kbps at 15 fps. H.265 is half: 2 MP = 1.5 Mbps, 4 MP = 2.5 Mbps (same as our CCTV guide)
+  '1': 1600, '2': 3000, '3': 4000, '4': 5000, '5': 6000, '8': 10000, '12': 14000,
 };
 function cctvBitrate(mp, codec, fps) {
   let k = (MP_KBPS[mp] || 4096) * (fps / 15);
@@ -519,6 +532,9 @@ function cctvBitrate(mp, codec, fps) {
   else if (codec === 'h265+') k *= 0.4;
   return k; // kbps
 }
+/* The visitor's own bitrate (read from the DVR/NVR) wins over the estimate. */
+const BR_FIELD = { k: 'br', label: 'Bitrate per camera, if known (0 = estimate)', unit: 'Mbps', type: 'number', val: 0, min: 0, step: '0.1' };
+const camKbps = v => v.br > 0 ? v.br * 1000 : cctvBitrate(v.mp, v.codec, v.fps);
 
 /* ================= CCTV CALCULATORS ================= */
 regCalc('cctv-storage', () => ({
@@ -532,10 +548,11 @@ regCalc('cctv-storage', () => ({
     { k: 'fps', label: 'FPS', type: 'number', val: 15, min: 1 },
     { k: 'hours', label: T('કલાક/દિવસ', 'Hours/day'), type: 'number', val: 24, min: 1 },
     { k: 'days', label: T('રીટેન્શન દિવસ', 'Retention days'), type: 'number', val: 30, min: 1 },
+    BR_FIELD,
     { k: 'audio', label: '', type: 'checkbox', cbLabel: T('ઓડિયો ચાલુ', 'Audio on'), val: false },
   ],
   compute: v => {
-    let kbps = cctvBitrate(v.mp, v.codec, v.fps);
+    let kbps = camKbps(v);
     if (v.audio) kbps += 64;
     const perCamGB = kbps * 1000 / 8 * 3600 * v.hours * v.days / 1e9;
     const totalGB = perCamGB * v.cams;
@@ -558,9 +575,10 @@ regCalc('cctv-reverse', () => ({
     { k: 'codec', label: T('કોડેક', 'Codec'), type: 'select', val: 'h265', opts: [{ v: 'h264', t: 'H.264' }, { v: 'h265', t: 'H.265' }, { v: 'h265+', t: 'H.265+' }] },
     { k: 'fps', label: 'FPS', type: 'number', val: 15 },
     { k: 'hours', label: T('કલાક/દિવસ', 'Hours/day'), type: 'number', val: 24 },
+    BR_FIELD,
   ],
   compute: v => {
-    const kbps = cctvBitrate(v.mp, v.codec, v.fps);
+    const kbps = camKbps(v);
     const perCamGBday = kbps * 1000 / 8 * 3600 * v.hours / 1e9;
     const totalGBday = perCamGBday * v.cams;
     const days = (v.hdd * 1000 * 0.93) / totalGBday;
@@ -579,9 +597,10 @@ regCalc('cctv-bandwidth', () => ({
     { k: 'codec', label: T('કોડેક', 'Codec'), type: 'select', val: 'h265', opts: [{ v: 'h264', t: 'H.264' }, { v: 'h265', t: 'H.265' }] },
     { k: 'fps', label: 'FPS', type: 'number', val: 15 },
     { k: 'streams', label: T('એકસાથે સ્ટ્રીમ', 'Concurrent streams'), type: 'number', val: 1 },
+    BR_FIELD,
   ],
   compute: v => {
-    const perCam = cctvBitrate(v.mp, v.codec, v.fps) / 1000; // Mbps
+    const perCam = camKbps(v) / 1000; // Mbps
     const total = perCam * v.cams * v.streams;
     return [
       { label: T('જરૂરી અપલોડ', 'Upload needed'), value: total.toFixed(1) + ' Mbps', big: true, note: T('રિમોટ વ્યૂ માટે', 'for remote viewing') },
@@ -1380,3 +1399,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 if (!KT.embed) registerSW();
 })();
+
+/* ---------- FAQ: open and close (buttons made by kt_faq_html) ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.faq-q'); if (!b) return;
+  b.setAttribute('aria-expanded', String(b.closest('.faq-item').classList.toggle('open')));
+});

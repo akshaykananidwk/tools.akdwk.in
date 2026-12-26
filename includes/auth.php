@@ -10,6 +10,7 @@ function current_user(bool $refresh = false): ?array {
     static $user = null;
     if ($cached && !$refresh) return $user;
     $cached = true;
+    if (!kt_has_session()) return $user = null;   // no cookie = not logged in: do not start a session just to find out
     kt_session_start();
     if (empty($_SESSION['uid'])) return $user = null;
     $user = one("SELECT * FROM " . tbl('users') . " WHERE id = :id AND status = 'active'",

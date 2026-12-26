@@ -160,7 +160,7 @@ function admin_foot(): void {
 function admin_csrf_check(): void {
     kt_session_start();
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
-        http_response_code(419);
+        http_response_code(403);
         exit('CSRF');
     }
 }

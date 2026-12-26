@@ -23,7 +23,7 @@ function csrf_verify(): void {
     kt_session_start();
     $sent = $_POST['csrf'] ?? ($_SERVER['HTTP_X_CSRF'] ?? '');
     if (empty($_SESSION['csrf']) || !hash_equals($_SESSION['csrf'], (string) $sent)) {
-        json_out(['ok' => false, 'error' => t('csrf_failed')], 419);
+        json_out(['ok' => false, 'error' => t('csrf_failed')], 403);
     }
 }
 

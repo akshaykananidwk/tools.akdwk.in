@@ -769,7 +769,7 @@ async function pageLines(pdf, n) {
   rows.forEach(r => r.items.sort((a, b) => a.x - b.x));
   return rows;
 }
-const fmtKB = n => n > 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB';
+const fmtKB = n => n >= 1048576 ? (n / 1048576).toFixed(2).replace(/\.00$/, '') + ' MB' : Math.round(n / 1024) + ' KB';
 function progress(box, msg) { box.innerHTML = `<div class="text-center py-4"><div class="chakra-loader mx-auto"></div><p class="opacity-70 mt-3 text-sm">${msg}</p></div>`; }
 function pdfToolUI(mount, extraHtml, uiOpt) {
   const extra = extraHtml ? el(`<div class="grid sm:grid-cols-2 gap-3 mb-3">${extraHtml}</div>`) : null;
@@ -780,24 +780,48 @@ function pdfToolUI(mount, extraHtml, uiOpt) {
 }
 
 reg('pdf-compress', function (mount, opt, ctx) {
-  const ui = pdfToolUI(mount, `<div><label class="kt-label">${T('ક્વોલિટી', 'Compression level')}</label><select class="kt-select lvl">
-      <option value="1.6,0.8">${T('ઓછું (સારી ક્વોલિટી)', 'Low — best quality')}</option>
-      <option value="1.3,0.62" selected>${T('મધ્યમ', 'Recommended')}</option>
-      <option value="1.0,0.45">${T('વધુ (નાની ફાઇલ)', 'Strong — smallest file')}</option></select></div>`);
+  // "t:KB" = the best quality that fits under that size; "scale,quality" = one fixed setting.
+  const ui = pdfToolUI(mount, `<div><label class="kt-label">Target size or level</label><select class="kt-select lvl">
+      <optgroup label="Under a size limit (online forms)"><option value="t:100">Under 100 KB</option><option value="t:200">Under 200 KB</option><option value="t:500">Under 500 KB</option><option value="t:1024">Under 1 MB</option></optgroup>
+      <optgroup label="By quality"><option value="1.6,0.8">Low — best quality</option><option value="1.3,0.62" selected>Recommended</option><option value="1.0,0.45">Strong — smallest file</option></optgroup></select></div>`);
+  const LADDER = [[2, 0.82], [1.8, 0.75], [1.6, 0.68], [1.4, 0.6], [1.25, 0.52], [1.1, 0.45], [1, 0.38], [0.88, 0.32]];
   ui.input.onchange = async () => {
     const f = ui.input.files[0]; if (!f) return;
     try {
+      const lvl = ui.q('.lvl').value, target = lvl.startsWith('t:') ? +lvl.slice(2) * 1024 : 0;
+      const done = (blob, note) => {
+        showPreview(ui.box, blob, f.name.replace(/\.pdf$/i, '') + '-compressed.pdf', ctx);
+        ui.box.insertAdjacentHTML('beforeend', `<p class="text-sm mt-2 text-center"><b>${fmtKB(f.size)} → ${fmtKB(blob.size)}</b> (${Math.round((1 - blob.size / f.size) * 100)}% ${T('નાની', 'smaller')}). <span class="opacity-60">${note || T('પાનાં ઇમેજ તરીકે સેવ થાય છે.', 'Pages are saved as images, so text is no longer selectable.')}</span></p>`);
+      };
+      if (target && f.size <= target) {
+        if (CAPTURE) { showPreview(ui.box, f, f.name, ctx); return; }
+        ui.box.innerHTML = `<div class="kt-card p-4">This PDF is ${fmtKB(f.size)}, already under ${fmtKB(target)}. You can upload it as it is.</div>`;
+        return;
+      }
       progress(ui.box, T('PDF કોમ્પ્રેસ થઈ રહી છે…', 'Compressing…'));
       const pdf = await openPdf(f);
-      const [scale, quality] = ui.q('.lvl').value.split(',').map(Number);
-      const blob = await rasterPdf(pdf, { scale, quality, onPage: (i, n) => progress(ui.box, `${T('પાનું', 'Page')} ${i} / ${n}`) });
+      const make = ([scale, quality], tag) => rasterPdf(pdf, { scale, quality, onPage: (i, n) => progress(ui.box, `${tag || ''}${T('પાનું', 'Page')} ${i} / ${n}`) });
+      if (target) {
+        // Binary search on the ladder: at most four passes find the best quality that fits.
+        let lo = 0, hi = LADDER.length - 1, best = null, small = null, pass = 0, strong = false;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1, blob = await make(LADDER[mid], `Try ${++pass} · `);
+          if (!small || blob.size < small.size) small = blob;
+          if (blob.size <= target) { best = blob; strong = mid >= 6; hi = mid - 1; } else lo = mid + 1;
+        }
+        if (best) { done(best, strong ? 'Strong compression was needed. Open the file and check that small text is still readable before you upload it.' : ''); return; }
+        const per = Math.max(1, Math.floor(target / (small.size / pdf.numPages)));
+        if (small.size < f.size) done(small, `This is the smallest size that keeps text readable: ${pdf.numPages} pages do not fit under ${fmtKB(target)}. About ${per} page${per > 1 ? 's' : ''} would fit — split the PDF first, or use black-and-white scans.`);
+        else ui.box.innerHTML = `<div class="kt-card p-4">These ${pdf.numPages} pages do not fit under ${fmtKB(target)}. Split the PDF into smaller parts first.</div>`;
+        return;
+      }
+      const blob = await make(lvl.split(',').map(Number));
       if (blob.size >= f.size) {
         if (CAPTURE) { showPreview(ui.box, f, f.name, ctx); return; }   // bulk: keep the original, it is already the smallest
         ui.box.innerHTML = `<div class="kt-card p-4">${T('આ PDF પહેલેથી જ નાની છે.', 'This PDF is already well optimised')} (${fmtKB(f.size)}). ${T('વધુ કોમ્પ્રેસ કરવા "વધુ" પસંદ કરો.', 'Try "Strong" for a smaller file.')}</div>`;
         return;
       }
-      showPreview(ui.box, blob, f.name.replace(/\.pdf$/i, '') + '-compressed.pdf', ctx);
-      ui.box.insertAdjacentHTML('beforeend', `<p class="text-sm mt-2 text-center"><b>${fmtKB(f.size)} → ${fmtKB(blob.size)}</b> (${Math.round((1 - blob.size / f.size) * 100)}% ${T('નાની', 'smaller')}). <span class="opacity-60">${T('પાનાં ઇમેજ તરીકે સેવ થાય છે.', 'Pages are saved as images, so text is no longer selectable.')}</span></p>`);
+      done(blob);
     } catch (e) { console.error(e); ui.box.innerHTML = `<div class="text-red-600">${pdfErr(e)}</div>`; }
   };
 });
@@ -916,7 +940,7 @@ reg('server-convert', function (mount, opt, ctx) {
   const box = resultBox(mount);
   async function viaServer(file) {
     const fd = new FormData(); fd.append('file', file); fd.append('from', opt.from || ''); fd.append('to', opt.to || 'pdf');
-    const r = await fetch(KT.url + '/api/convert.php', { method: 'POST', headers: { 'X-CSRF': KT.csrf }, body: fd });
+    const r = await fetch(KT.url + '/api/convert.php', { method: 'POST', headers: { 'X-CSRF': await csrf() }, body: fd });
     const ct = r.headers.get('content-type') || '';
     if (!r.ok || ct.includes('json')) return null;
     return r.blob();

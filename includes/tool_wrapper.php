@@ -153,11 +153,11 @@ function render_tool_page(string $slug): void {
         $crumbLd['itemListElement'][] = $item;
     }
     $ld = json_encode(['@context' => 'https://schema.org', '@graph' => [
-        ['@type' => 'WebApplication', 'name' => $name, 'applicationCategory' => 'UtilitiesApplication', 'browserRequirements' => 'Requires JavaScript. Works in any modern browser.',
+        ['@type' => 'WebApplication', '@id' => $page_canonical . '#app', 'name' => $name, 'applicationCategory' => 'UtilitiesApplication', 'browserRequirements' => 'Requires JavaScript. Works in any modern browser.',
          'operatingSystem' => 'Web, Android, iOS', 'description' => $desc, 'keywords' => implode(', ', array_slice($kw, 0, 10)),
          'isAccessibleForFree' => true,
          'url' => SITE_URL . '/tool/' . $tool['slug'], 'inLanguage' => current_lang() === 'en' ? 'en' : 'gu',
-         'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR']],
+         'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'], 'publisher' => kt_org_ref()],
         $faqLd,
         $crumbLd,
     ]], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -165,8 +165,8 @@ function render_tool_page(string $slug): void {
 
     require __DIR__ . '/header.php';
     ?>
-    <div class="grid lg:grid-cols-[1fr,300px] gap-6 mt-4">
-      <div>
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr,300px] gap-6 mt-4">
+      <div class="min-w-0">
         <!-- Tool header -->
         <div class="kt-card p-5 mb-5">
           <div class="flex items-start gap-3">
@@ -241,26 +241,14 @@ function render_tool_page(string $slug): void {
         <div class="kt-card p-5 mb-6">
           <h2 class="section-title text-xl mb-1"><?= t('faq') ?></h2>
           <div class="divider-gold mb-2"></div>
-          <?php foreach ($faq as $qa): ?>
-            <div class="faq-item border-b" style="border-color:var(--border)">
-              <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">
-                <span><?= e($qa[0]) ?></span><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
-              <div class="faq-a"><p class="pb-3"><?= e($qa[1]) ?></p></div>
-            </div>
-          <?php endforeach; ?>
+          <?= kt_faq_html($faq) ?>
         </div>
 
-        <!-- About + the phrases people search for (visible text helps Google match real queries) -->
+        <!-- About -->
         <div class="kt-card p-5 mb-6">
           <h2 class="section-title text-xl mb-1">About <?= e($name) ?></h2>
           <div class="divider-gold mb-3"></div>
           <p class="opacity-80 leading-relaxed"><?= e($about) ?></p>
-          <?php if ($kw): ?>
-          <h3 class="font-bold mt-4 mb-2 text-sm">People also search for</h3>
-          <div class="flex flex-wrap gap-2">
-            <?php foreach ($kw as $k): ?><span class="text-xs px-2 py-1 rounded-full border" style="border-color:var(--border)"><?= e($k) ?></span><?php endforeach; ?>
-          </div>
-          <?php endif; ?>
         </div>
       <?php require_once __DIR__ . '/tool_details.php';
         echo kt_tool_details_html($tool, array_values(array_filter(kt_related_smart($slug, 12), fn($r) => $r['slug'] !== $slug))); ?>
@@ -353,7 +341,8 @@ function kt_strip_gu_str(string $s): string {
 
 function render_tool_404(): void {
     http_response_code(404);
-    $page_title = '404 — ' . brand_name();
+    $page_title = 'Tool not found — ' . brand_name();
+    $page_robots = 'noindex, follow';
     require __DIR__ . '/header.php';
     echo '<div class="kt-card p-10 text-center mt-10 max-w-lg mx-auto">
       <div class="text-6xl mb-3">🦚</div>

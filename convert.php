@@ -15,7 +15,8 @@ $slug = preg_replace('/[^a-z0-9.\-]/', '', strtolower(str_replace(',', '', rawur
 $parsed = gen_parse_slug($slug);
 if (!$parsed) {
     http_response_code(404);
-    $page_title = '404 — ' . brand_name();
+    $page_title = 'Converter not found — ' . brand_name();
+    $page_robots = 'noindex, follow';
     require __DIR__ . '/includes/header.php';
     echo '<div class="kt-card p-10 text-center mt-10 max-w-lg mx-auto"><div class="text-6xl mb-3">🦚</div>'
        . '<h1 class="text-2xl font-bold mb-2">Converter not found</h1>'
@@ -91,9 +92,9 @@ foreach ($breadcrumb as $i => $bc) {
 }
 $extra_head = '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org',
     '@graph' => [
-        ['@type' => 'WebApplication', 'name' => $h1, 'url' => SITE_URL . '/convert/' . $parsed['canonical_slug'], 'description' => $page_desc,
+        ['@type' => 'WebApplication', '@id' => SITE_URL . '/convert/' . $parsed['canonical_slug'] . '#app', 'name' => $h1, 'url' => SITE_URL . '/convert/' . $parsed['canonical_slug'], 'description' => $page_desc,
          'applicationCategory' => 'UtilitiesApplication', 'operatingSystem' => 'Web, Android, iOS', 'browserRequirements' => 'Requires JavaScript for the live converter; the answer works without it.',
-         'isAccessibleForFree' => true, 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR']],
+         'isAccessibleForFree' => true, 'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'INR'], 'publisher' => kt_org_ref()],
         $faqLd, $crumbLd]], JSON_UNESCAPED_SLASHES) . '</script>';
 
 // Units JSON for the live client-side engine (this category only).
@@ -110,8 +111,8 @@ foreach (array_unique([$from, $to]) as $u) {
 }
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="grid lg:grid-cols-[1fr,300px] gap-6 mt-4">
-  <div>
+<div class="grid grid-cols-1 lg:grid-cols-[1fr,300px] gap-6 mt-4">
+  <div class="min-w-0">
     <!-- Direct answer (server-side HTML, visible without JavaScript) -->
     <div class="kt-card p-5 mb-5">
       <div class="flex items-start gap-3">
@@ -260,12 +261,7 @@ require __DIR__ . '/includes/header.php';
     <div class="kt-card p-5 mb-6">
       <h2 class="section-title text-xl mb-1"><?= e($C['fs']) ?> to <?= e($C['ts']) ?> — frequently asked questions</h2>
       <div class="divider-gold mb-2"></div>
-      <?php foreach ($faq as $qa): ?>
-        <div class="faq-item border-b" style="border-color:var(--border)">
-          <div class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span><?= e($qa[0]) ?></span><i data-lucide="chevron-down" class="w-4 h-4"></i></div>
-          <div class="faq-a"><p class="pb-3"><?= e($qa[1]) ?></p></div>
-        </div>
-      <?php endforeach; ?>
+      <?= kt_faq_html($faq) ?>
     </div>
   </div>
 

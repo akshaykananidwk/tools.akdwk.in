@@ -16,7 +16,7 @@ $sent = false;                   // whether an OTP was actually dispatched to Wh
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify CSRF (contract-defined inline check).
-    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); }
 
     $action = $_POST['action'] ?? '';
 
@@ -93,6 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $page_title = t('forgot_password') . ' — ' . brand_name();
+$page_robots = 'noindex, follow';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="max-w-md mx-auto mt-8">

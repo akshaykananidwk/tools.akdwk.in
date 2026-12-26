@@ -13,6 +13,7 @@ $textKeys = [
     'site_name', 'site_url', 'shop_name', 'shop_address', 'shop_phone', 'shop_whatsapp',
     'gstin', 'wa_base_url', 'wa_api_key', 'wa_session_id', 'wa_sender', 'wa_inbound_url',
     'rzp_webhook_secret', 'ga_id', 'gsc_verify', 'bing_verify', 'shop_email', 'shop_hours', 'turnstile_site',
+    'shop_sameas', 'guide_author', 'guide_author_role',
 ];
 $boolKeys = ['wa_ivr_enabled', 'maintenance_mode'];
 
@@ -130,6 +131,9 @@ admin_head('Settings');
       <div><label class="kt-label text-xs">Bing Webmaster verification code (content of the msvalidate.01 meta tag)</label><input name="bing_verify" class="kt-input !py-1.5" value="<?= e(sv('bing_verify')) ?>" placeholder="ABC123…"></div>
       <div><label class="kt-label text-xs">Shop email (About / Contact pages)</label><input name="shop_email" class="kt-input !py-1.5" value="<?= e(sv('shop_email')) ?>" placeholder="name@example.com"></div>
       <div><label class="kt-label text-xs">Shop hours (About / Contact pages)</label><input name="shop_hours" class="kt-input !py-1.5" value="<?= e(sv('shop_hours')) ?>" placeholder="Mon–Sat 9:30 am – 8:30 pm"></div>
+      <div><label class="kt-label text-xs">Guide author (real name, shown under every guide and sent to Google)</label><input name="guide_author" class="kt-input !py-1.5" value="<?= e(sv('guide_author')) ?>" placeholder="Leave empty to show the shop name"></div>
+      <div><label class="kt-label text-xs">Guide author's work (for example: CCTV and computer technician)</label><input name="guide_author_role" class="kt-input !py-1.5" value="<?= e(sv('guide_author_role')) ?>"></div>
+      <div class="sm:col-span-2"><label class="kt-label text-xs">Your other pages: website, Facebook, Instagram, YouTube, Google Business Profile (one link per line). Empty = akdwk.in, shop.akdwk.in and the Facebook and Instagram pages linked there.</label><textarea name="shop_sameas" rows="4" class="kt-input text-xs" placeholder="https://akdwk.in/"><?= e(sv('shop_sameas')) ?></textarea></div>
       <div>
         <label class="kt-label text-xs">Default language</label>
         <select name="default_lang" class="kt-select !py-1.5">

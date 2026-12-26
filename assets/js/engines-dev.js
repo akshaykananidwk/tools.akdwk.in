@@ -67,7 +67,7 @@ reg('api-tester', function (mount, opt, ctx) {
     box.innerHTML = '<div class="chakra-loader mx-auto"></div>';
     const payload = { method: met.value, url: url, headers: parseHeaders(wrap.querySelector('.hdr').value), body: wrap.querySelector('.body').value };
     try {
-      const r = await fetch(KT.url + '/api/proxy.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': KT.csrf }, body: JSON.stringify(payload) });
+      const r = await fetch(KT.url + '/api/proxy.php', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': await csrf() }, body: JSON.stringify(payload) });
       const j = await r.json();
       if (!j.ok) { box.innerHTML = `<div class="kt-card p-4 text-red-500">Error: ${esc(j.error || j.statusText || 'Request failed')}</div>`; return; }
       const st = j.status || 0;
@@ -137,7 +137,7 @@ reg('webhook-tester', function (mount, opt, ctx) {
     stop();
     const fd = new FormData(); fd.append('action', 'create');
     try {
-      const r = await fetch(KT.url + '/api/webhook_bin.php', { method: 'POST', headers: { 'X-CSRF': KT.csrf }, body: fd });
+      const r = await fetch(KT.url + '/api/webhook_bin.php', { method: 'POST', headers: { 'X-CSRF': await csrf() }, body: fd });
       const j = await r.json();
       if (!j.ok) { toast('Failed to create URL', true); return; }
       token = j.token; lastId = 0;

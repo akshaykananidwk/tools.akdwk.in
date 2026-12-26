@@ -2,6 +2,8 @@
 /** KRISHNA TOOLS — pricing + Razorpay Checkout. */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
+kt_session_start();   // Razorpay calls need a CSRF token
+$page_robots = 'noindex, follow';   // every tool is free and online payment is not switched on, so this page stays out of Google
 
 $plans = all("SELECT * FROM " . tbl('plans') . " WHERE is_active = 1 ORDER BY price ASC");
 $rzpEnabled = defined('RAZORPAY_KEY_ID') && RAZORPAY_KEY_ID !== '';

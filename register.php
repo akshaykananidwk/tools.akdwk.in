@@ -5,13 +5,14 @@ require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/whatsapp.php';
 require_once __DIR__ . '/includes/captcha.php';
+kt_session_start();   // the form needs a CSRF token
 
 if (is_logged_in()) redirect(SITE_URL . '/dashboard.php');
 $err = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     kt_session_start();
-    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); }
     if (!rate_limit('register', 5, 600)) { $err = 'Too many attempts. Please try again later.'; }
     elseif (!honeypot_ok()) { $err = 'Spam detected.'; }
     elseif (!kt_captcha_verify('register')) { $err = kt_captcha_error(); }
@@ -52,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $page_title = t('register') . ' — ' . brand_name();
+$page_robots = 'noindex, follow';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="max-w-md mx-auto mt-8">

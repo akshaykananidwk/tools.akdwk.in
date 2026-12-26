@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/whatsapp.php';
 require_once __DIR__ . '/includes/captcha.php';
+kt_session_start();   // the form needs a CSRF token
 
 $err = '';
 $msg = '';
@@ -12,7 +13,7 @@ $msg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify CSRF (contract-defined inline check).
     kt_session_start();
-    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); }
 
     if (!rate_limit('contact', 5, 600)) {
         $err = 'Too many messages. Try again later.';
@@ -91,9 +92,10 @@ require __DIR__ . '/includes/header.php';
     <!-- Shop details + map -->
     <div class="space-y-4">
       <div class="kt-card p-5">
-        <div class="font-bold text-lg mb-2"><?= e(setting('shop_name', 'AK Computer')) ?></div>
+        <div class="font-bold text-lg mb-2"><?= e(kt_business_name()) ?></div>
         <p class="text-sm opacity-70 flex items-start gap-2"><i data-lucide="map-pin" class="w-4 h-4 mt-0.5 shrink-0"></i> <?= e($shopAddress) ?></p>
-        <p class="text-sm opacity-70 flex items-center gap-2 mt-2"><i data-lucide="phone" class="w-4 h-4"></i> <a href="tel:+91<?= e(substr(preg_replace('/\D/', '', $shopPhone), -10)) ?>"><?= e($shopPhone) ?></a></p>
+        <p class="text-sm opacity-70 flex items-center gap-2 mt-2"><i data-lucide="phone" class="w-4 h-4"></i> Phone: <a href="tel:<?= e(kt_phone_e164($shopPhone)) ?>"><?= e(kt_phone_show($shopPhone)) ?></a></p>
+        <p class="text-sm opacity-70 flex items-center gap-2 mt-2"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp: <a href="https://wa.me/<?= e($shopWaLink) ?>"><?= e(kt_phone_show((string) $shopWaLink)) ?></a></p>
         <?php if ($e = setting('shop_email', '')): ?><p class="text-sm opacity-70 flex items-center gap-2 mt-2"><i data-lucide="mail" class="w-4 h-4"></i> <a href="mailto:<?= e($e) ?>"><?= e($e) ?></a></p><?php endif; ?>
         <?php if ($h = setting('shop_hours', '')): ?><p class="text-sm opacity-70 flex items-center gap-2 mt-2"><i data-lucide="clock" class="w-4 h-4"></i> <?= e($h) ?></p><?php endif; ?>
         <a href="https://wa.me/<?= e($shopWaLink) ?>" target="_blank" rel="noopener" class="btn btn-wa mt-4">

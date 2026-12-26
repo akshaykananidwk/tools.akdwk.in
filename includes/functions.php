@@ -36,6 +36,91 @@ function kt_session_start(): void {
     session_start();
 }
 
+/** True when this visitor already has a session (logged in, or a form / tool API was used). */
+function kt_has_session(): bool {
+    return session_status() === PHP_SESSION_ACTIVE || !empty($_COOKIE[session_name()]);
+}
+
+/**
+ * Cache rules for a public page. Visitors without a session all get the same HTML, so browsers and a CDN
+ * may keep it for five minutes; "Vary: Cookie" gives a logged-in visitor their own copy at once.
+ * With a session PHP itself sends "no-store".
+ */
+function kt_public_cache(): void {
+    if (headers_sent() || kt_has_session() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || http_response_code() !== 200) return;
+    header('Cache-Control: public, max-age=300');
+    header('Vary: Cookie', false);
+}
+
+/* ── When the words or answers on the pages last changed (sitemap lastmod) ──
+   Change a date only when the content changes. File times are not used: every site update resets them,
+   and Google stops trusting a lastmod that moves without a real change. */
+const KT_TOOLS_UPDATED   = '2026-12-26';
+const KT_CONVERT_UPDATED = '2026-12-26';
+const KT_PAGES_UPDATED   = '2026-12-26';
+
+/* ── The business (AK Computer) behind the website (Krishna Tools) ── */
+/** The shop's name. "Krishna Tools" is the website, so a shop name set to the site name is not used as the business. */
+function kt_business_name(): string {
+    $n = trim((string) setting('shop_name', ''));
+    return $n === '' || strcasecmp($n, brand_name()) === 0 || strcasecmp($n, 'Krishna Tools') === 0 ? 'AK Computer' : $n;
+}
+
+/** Phone number for tel: links and structured data: +919978123146. */
+function kt_phone_e164(string $p): string {
+    $d = preg_replace('/\D/', '', $p);
+    return $d === '' ? '' : '+91' . substr($d, -10);
+}
+
+/** Phone number for people: "+91 99781 23146". */
+function kt_phone_show(string $p): string {
+    $d = substr(preg_replace('/\D/', '', $p), -10);
+    return strlen($d) === 10 ? '+91 ' . substr($d, 0, 5) . ' ' . substr($d, 5) : $p;
+}
+
+/** Other pages of the same business (Admin → Settings, one per line); the defaults are the ones linked from akdwk.in. */
+function kt_same_as(): array {
+    $s = trim((string) setting('shop_sameas', ''));
+    if ($s === '') $s = "https://akdwk.in/\nhttps://shop.akdwk.in/\nhttps://www.facebook.com/akcomputerdwarka\nhttps://www.instagram.com/akcomputerdwarka/";
+    return array_values(array_filter(array_map('trim', preg_split('/\s+/', $s)), fn($u) => (bool) preg_match('#^https://[^\s"<>]+$#', $u)));
+}
+
+/** Structured data of the business. One node, one @id (/#org), used by the home page, About, tools and guides. */
+function kt_org_ld(): array {
+    $addr = trim(kt_en_text((string) setting('shop_address', ''), ''));
+    // "Dwarka" or "Dwarka, Gujarat" alone is not a street address.
+    if (trim(preg_replace('/\b(dwarka|gujarat|india|361335|devbhumi|district)\b|[\s,.\-–]/i', '', $addr)) === '') $addr = '';
+    $ph = kt_phone_e164((string) setting('shop_phone', '9978123146'));
+    $wa = kt_phone_e164((string) setting('shop_whatsapp', setting('wa_sender', '')));
+    $mail = (string) setting('shop_email', setting('contact_email', ''));
+    $cp = [['@type' => 'ContactPoint', 'telephone' => $ph, 'contactType' => 'customer service', 'areaServed' => 'IN']];
+    if ($wa !== '' && $wa !== $ph) $cp[] = ['@type' => 'ContactPoint', 'telephone' => $wa, 'contactType' => 'customer service', 'description' => 'WhatsApp', 'areaServed' => 'IN'];
+    return array_filter(['@type' => 'ComputerStore', '@id' => SITE_URL . '/#org', 'name' => kt_business_name(), 'url' => 'https://akdwk.in/',
+        'logo' => SITE_URL . '/assets/img/logo/icon-512.png', 'image' => SITE_URL . '/assets/img/logo/og.png',
+        'description' => 'Computer and CCTV shop in Dwarka, Gujarat. Makers of Krishna Tools.',
+        'telephone' => $ph, 'email' => $mail,
+        'address' => array_filter(['@type' => 'PostalAddress', 'streetAddress' => $addr, 'addressLocality' => 'Dwarka', 'addressRegion' => 'Gujarat', 'postalCode' => '361335', 'addressCountry' => 'IN']),
+        'contactPoint' => $cp, 'sameAs' => kt_same_as()]);
+}
+
+/** Short reference to the business node for author / publisher. */
+function kt_org_ref(): array {
+    return ['@type' => 'Organization', '@id' => SITE_URL . '/#org', 'name' => kt_business_name(), 'url' => 'https://akdwk.in/',
+        'logo' => ['@type' => 'ImageObject', 'url' => SITE_URL . '/assets/img/logo/icon-512.png', 'width' => 512, 'height' => 512]];
+}
+
+/** Questions and answers as real buttons (keyboard and screen reader friendly); opened by app.js. */
+function kt_faq_html(array $faq): string {
+    static $n = 0;
+    $h = '';
+    foreach ($faq as $qa) {
+        $n++;
+        $h .= '<div class="faq-item border-b" style="border-color:var(--border)"><h3><button type="button" class="faq-q" aria-expanded="false" aria-controls="faq' . $n . '"><span>'
+            . e($qa[0]) . '</span><i data-lucide="chevron-down" class="w-4 h-4 shrink-0"></i></button></h3><div class="faq-a" id="faq' . $n . '"><p class="pb-3">' . e($qa[1]) . '</p></div></div>';
+    }
+    return $h;
+}
+
 /* ── Settings (cached key/value table) ───────────────────── */
 function settings(): array {
     static $cache = null;

@@ -160,8 +160,17 @@ function gen_common_values(): array {
 /** Total count of generated pages (pair pages + value pages) for reporting. */
 function gen_total_count(): array {
     $pairs = count(gen_all_pairs());
-    $values = $pairs * count(gen_common_values());
-    return ['pairs' => $pairs, 'value_pages' => $values, 'total' => $pairs + $values];
+    // The same list the sitemap uses, so the home page, the converters page and Google see one number.
+    // Counting builds 22,000 URLs, so the result is kept in settings until the converter code changes.
+    require_once __DIR__ . '/convert_content.php';
+    $key = $pairs . '.' . filesize(__DIR__ . '/convert_content.php') . '.' . filesize(__DIR__ . '/gsc_pairs.php') . '.' . md5((string) setting('seo_keep_convert', ''));
+    [$k, $total] = explode('|', (string) setting('conv_total', '')) + ['', 0];
+    if ($k !== $key || (int) $total < $pairs) {
+        $total = count(gen_sitemap_convert_urls());
+        try { set_setting('conv_total', $key . '|' . $total); } catch (Throwable $e) {}
+    }
+    $shown = (int) (floor((int) $total / 100) * 100);
+    return ['pairs' => $pairs, 'value_pages' => (int) $total - $pairs, 'total' => $shown];
 }
 
 /**
@@ -296,7 +305,16 @@ function gen_unit_label(string $cat, string $unit): array {
 function gen_fmt(float $n): string {
     if ($n == 0) return '0';
     $abs = abs($n);
-    if ($abs >= 1e15 || ($abs < 1e-6 && $abs > 0)) return rtrim(rtrim(sprintf('%.6e', $n), '0'), '.');
-    $decimals = $abs >= 100 ? 2 : ($abs >= 1 ? 4 : 8);
+    if ($abs >= 1e15 || $abs < 1e-9) return gen_sci($n);
+    // Below 0.001 keep six significant digits, so a small answer is never cut to 0.00001.
+    $decimals = $abs >= 100 ? 2 : ($abs >= 1 ? 4 : max(8, 5 - (int) floor(log10($abs))));
     return rtrim(rtrim(number_format($n, $decimals, '.', ','), '0'), '.');
+}
+
+/** Very large or very small number the way people write it: "1.057 × 10⁻¹⁶" (never "1.057e-16"). */
+function gen_sci(float $n): string {
+    [$m, $x] = explode('e', sprintf('%.4e', $n));
+    $x = strtr((string) (int) $x, ['-' => '⁻', '0' => '⁰', '1' => '¹', '2' => '²', '3' => '³', '4' => '⁴', '5' => '⁵', '6' => '⁶', '7' => '⁷', '8' => '⁸', '9' => '⁹']);
+    $m = rtrim(rtrim($m, '0'), '.');
+    return ($m === '1' ? '' : $m . ' × ') . '10' . $x;
 }

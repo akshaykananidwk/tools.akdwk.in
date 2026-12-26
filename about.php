@@ -7,14 +7,12 @@ $nTools = kt_tool_count_label();
 $photos = glob(__DIR__ . '/assets/img/about/*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: [];
 sort($photos);
 
-$page_title = 'About Us — Krishna Tools by AK Computer, Dwarka';
+$page_title = 'About Krishna Tools by AK Computer, Dwarka';
 $page_desc = "Krishna Tools is a free collection of {$nTools}+ online tools and unit converters built by AK Computer, a computer and CCTV shop in Dwarka, Gujarat.";
 $breadcrumb = [['label' => 'Home', 'url' => SITE_URL . '/'], ['label' => 'About us']];
 $extra_head = '<script type="application/ld+json">' . json_encode(['@context' => 'https://schema.org', '@type' => 'AboutPage',
     'name' => 'About Krishna Tools', 'url' => SITE_URL . '/about.php',
-    'mainEntity' => ['@type' => 'LocalBusiness', 'name' => $shop['name'], 'telephone' => '+91' . substr(preg_replace('/\D/', '', $shop['phone']), -10),
-        'address' => ['@type' => 'PostalAddress', 'streetAddress' => $shop['address'], 'addressLocality' => 'Dwarka', 'addressRegion' => 'Gujarat', 'postalCode' => '361335', 'addressCountry' => 'IN'],
-        'url' => SITE_URL . '/']], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
+    'about' => ['@id' => SITE_URL . '/#website'], 'mainEntity' => kt_org_ld()], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="max-w-3xl mx-auto my-6">
@@ -24,7 +22,7 @@ require __DIR__ . '/includes/header.php';
   <article class="kt-card p-6 leading-relaxed space-y-5">
     <section>
       <h2 class="font-bold text-xl mb-2" style="color:var(--peacock-teal)">Who we are</h2>
-      <p>Krishna Tools (tools.akdwk.in) is built and run by <b><?= e($shop['name']) ?></b>, a computer and CCTV shop in <?= e($shop['city']) ?>. In the shop we sell and repair computers and laptops, install CCTV camera systems for homes, shops and offices, set up networks and Wi-Fi, and help customers every day with printing, online forms and digital paperwork.</p>
+      <p>Krishna Tools (tools.akdwk.in) is a free online tools website built and run by <a class="underline font-bold" href="https://akdwk.in/"><?= e($shop['name']) ?></a>, a computer and CCTV shop in <?= e($shop['city']) ?>. In the shop we sell and repair computers and laptops, install CCTV camera systems for homes, shops and offices, set up networks and Wi-Fi, and help customers every day with printing, online forms and digital paperwork.</p>
       <p class="mt-2">Many of those daily jobs need a small calculation or a quick file change: how big a hard disk a 4-camera CCTV needs, converting quintal rates to price per kg, merging documents into one PDF for a government form, or making a quotation for a customer. We built these tools for our own counter first, then put them online, free, for everyone.</p>
     </section>
 
@@ -58,9 +56,10 @@ require __DIR__ . '/includes/header.php';
     <section>
       <h2 class="font-bold text-xl mb-2" style="color:var(--peacock-teal)">Visit or contact the shop</h2>
       <p><b><?= e($shop['name']) ?></b><br><?= e($shop['address']) ?><br><?= e($shop['city']) ?><br>
-        Phone / WhatsApp: <a class="underline" href="https://wa.me/<?= e($shop['wa']) ?>"><?= e($shop['phone']) ?></a>
+        Phone: <a class="underline" href="tel:<?= e($shop['tel']) ?>"><?= e($shop['phone']) ?></a><br>WhatsApp: <a class="underline" href="https://wa.me/<?= e($shop['wa']) ?>"><?= e($shop['wa_show']) ?></a>
         <?php if ($shop['email']): ?><br>Email: <a class="underline" href="mailto:<?= e($shop['email']) ?>"><?= e($shop['email']) ?></a><?php endif; ?>
-        <?php if ($shop['hours']): ?><br>Hours: <?= e($shop['hours']) ?><?php endif; ?></p>
+        <?php if ($shop['hours']): ?><br>Hours: <?= e($shop['hours']) ?><?php endif; ?>
+        <br>Website: <a class="underline" href="https://akdwk.in/">akdwk.in</a> · Shop: <a class="underline" href="https://shop.akdwk.in/">shop.akdwk.in</a></p>
       <div class="flex gap-2 flex-wrap mt-3">
         <a href="https://wa.me/<?= e($shop['wa']) ?>" target="_blank" rel="noopener" class="btn btn-wa"><i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp</a>
         <a href="<?= SITE_URL ?>/contact.php" class="btn btn-ghost"><i data-lucide="mail" class="w-4 h-4"></i> Contact form</a>

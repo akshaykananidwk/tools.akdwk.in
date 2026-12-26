@@ -11,7 +11,7 @@ return [
     'faq' => [
       ['Is my file uploaded to a server?', 'No. The conversion runs entirely in your browser, so your image never leaves your device.'],
       ['Does converting JPG to PNG improve quality?', 'It will not add lost detail, but PNG is lossless, so no further quality is lost after conversion.'],
-      ['Is this tool free to use?', 'Yes. The free plan allows 3 conversions per day, and premium removes all daily limits.'],
+      ['Is this tool free to use?', 'Yes. It is free, with no daily limit, no watermark and no login.'],
     ],
   ],
   'png-to-jpg' => [
@@ -128,7 +128,7 @@ return [
     'faq' => [
       ['Why use WEBP instead of JPG?', 'WEBP usually produces smaller files at similar quality, which helps websites load faster.'],
       ['Is WEBP supported by all browsers?', 'All modern browsers support WEBP, though very old software may still prefer JPG or PNG.'],
-      ['Is there a usage limit?', 'The free plan allows 3 conversions per day, while premium unlocks unlimited use.'],
+      ['Is there a usage limit?', 'No. You can convert as many images as you like, free and without a login.'],
     ],
   ],
   'heic-to-jpg' => [
@@ -219,7 +219,7 @@ return [
     'faq' => [
       ['Can I rotate by exactly 90 degrees?', 'Yes. Use the rotate buttons to turn the image in clean 90 degree steps.'],
       ['What is the difference between rotate and flip?', 'Rotate turns the image around its centre, while flip mirrors it along the horizontal or vertical axis.'],
-      ['Is this tool free?', 'Yes. The free plan covers 3 uses per day, and premium removes the daily limit.'],
+      ['Is this tool free?', 'Yes. It is free, with no daily limit and no login.'],
     ],
   ],
   'bulk-image-converter' => [
@@ -230,7 +230,7 @@ return [
       'Download all results together as a ZIP file',
     ],
     'faq' => [
-      ['How many images can I convert at once?', 'You can add a large batch and convert them together, with premium allowing bigger batches.'],
+      ['How many images can I convert at once?', 'There is no fixed number. Add a whole batch together and download the results as one ZIP. The work happens on your own device, so very large batches depend on its memory; if a phone slows down, convert 20 to 30 photos at a time.'],
       ['Will all images use the same format?', 'Yes. The whole batch is converted to the single output format you select.'],
       ['Are my files uploaded to a server?', 'No. Every image is converted locally in your browser before being packed into the ZIP.'],
     ],
@@ -349,7 +349,7 @@ return [
     'faq' => [
       ['Can I add both top and bottom captions?', 'Yes. Add text to the top, the bottom, or both, and style it to fit the image.'],
       ['Can I use my own picture?', 'Yes. Upload any image you like as the meme background.'],
-      ['Is it free to create memes?', 'Yes. The free plan allows 3 memes per day, and premium removes the limit and any watermark.'],
+      ['Is it free to create memes?', 'Yes. It is free, with no daily limit and no watermark.'],
     ],
   ],
   'dpi-changer' => [
@@ -375,7 +375,7 @@ return [
     'faq' => [
       ['Can I control the order of merged files?', 'Yes. Drag the PDFs into any order before merging so pages appear exactly as you want.'],
       ['Are my PDFs uploaded to a server?', 'No. The merge runs in your browser, keeping your documents private.'],
-      ['Is there a limit on how many PDFs I can merge?', 'The free plan covers everyday merges, while premium allows larger jobs without daily limits.'],
+      ['Is there a limit on how many PDFs I can merge?', 'There is no fixed number of files. The PDFs are joined on your own device, so a very large job depends on its memory; if it slows down, merge in two or three parts and then join those.'],
     ],
   ],
   'pdf-split' => [
@@ -394,13 +394,14 @@ return [
   'pdf-compress' => [
     'guide' => [
       'Upload the PDF you want to shrink',
-      'Choose a compression level',
-      'The tool reduces the file size',
-      'Download the smaller PDF',
+      'Choose a size limit (100 KB, 200 KB, 500 KB, 1 MB) or a compression level',
+      'The tool picks the best quality that fits and shows the new size',
+      'Open the result, check that small text is readable, and download it',
     ],
     'faq' => [
-      ['How much smaller will my PDF be?', 'Savings depend on the content, but PDFs with large images often shrink significantly.'],
-      ['Will compressing lower the quality?', 'Text stays crisp, while images may soften slightly at higher compression levels.'],
+      ['How much smaller will my PDF be?', 'Scanned pages and photos shrink the most, often by 80% or more, because they are usually saved at a far higher resolution than a form needs. A PDF that is only typed text is already small and may not get smaller here.'],
+      ['Will compressing lower the quality?', 'Yes. Every page is saved again as a JPEG image, so text can no longer be selected or searched and fine print becomes softer as the limit gets smaller. Keep your original file, and open the compressed one to check that it is readable.'],
+      ['How do I compress a PDF to 100 KB?', 'Pick "Under 100 KB" in the list and choose your PDF. The tool tries several settings and keeps the best quality that fits. One full page of scanned text normally fits under 100 KB, two if they are not dense; for more pages the tool tells you about how many would fit, so you can split the file.'],
       ['Is my PDF processed privately?', 'Yes. Compression happens in your browser, so your file is not uploaded.'],
     ],
   ],
@@ -427,7 +428,7 @@ return [
     'faq' => [
       ['Will fonts and layout stay the same?', 'Yes. The converter aims to keep your fonts, spacing, and layout intact in the PDF.'],
       ['Can I convert both .doc and .docx?', 'Yes. Common Word formats are supported for conversion to PDF.'],
-      ['Is it free to convert?', 'Yes. The free plan allows 3 conversions per day, and premium removes the daily limit.'],
+      ['Is it free to convert?', 'Yes. It is free, with no daily limit and no login.'],
     ],
   ],
   'pdf-to-excel' => [
@@ -479,7 +480,7 @@ return [
     'faq' => [
       ['Will animations be included?', 'PDF is a static format, so slides are exported as final images without animations.'],
       ['Can I share the PDF easily?', 'Yes. A PDF opens on any device, making it ideal for sharing your slides.'],
-      ['Is it free to use?', 'Yes. The free plan allows 3 conversions per day, and premium unlocks unlimited use.'],
+      ['Is it free to use?', 'Yes. It is free, with no daily limit and no login.'],
     ],
   ],
   'pdf-to-text' => [

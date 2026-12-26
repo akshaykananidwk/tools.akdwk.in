@@ -10,7 +10,7 @@ $err = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Verify CSRF (contract-defined inline check).
     kt_session_start();
-    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); }
 
     $action = $_POST['action'] ?? '';
 

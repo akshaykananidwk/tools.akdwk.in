@@ -9,8 +9,7 @@ require_once __DIR__ . '/includes/convert_content.php';
 header('Content-Type: application/xml; charset=utf-8');
 $base = rtrim(SITE_URL, '/');
 
-$toolMod = date('Y-m-d', max(array_map(fn($f) => (int) @filemtime($f), array_merge(glob(__DIR__ . '/includes/tools_more/*.php') ?: [],
-    [__DIR__ . '/includes/tools_registry.php', __DIR__ . '/includes/seo.php', __DIR__ . '/includes/tool_wrapper.php']))));
+$toolMod = KT_TOOLS_UPDATED;
 $convMod = gen_convert_lastmod();
 
 $maps = [["$base/sitemap-main.xml?part=pages", null]];

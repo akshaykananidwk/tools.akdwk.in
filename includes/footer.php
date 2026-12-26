@@ -34,10 +34,12 @@ $waShop = normalize_phone(setting('shop_whatsapp', setting('wa_sender', '9199781
       </ul>
     </div>
     <div>
-      <div class="font-semibold mb-2"><?= e(setting('shop_name', 'AK Computer')) ?></div>
+      <div class="font-semibold mb-2"><a class="hover:text-[color:var(--saffron)]" href="https://akdwk.in/"><?= e(kt_business_name()) ?></a></div>
       <p class="opacity-70"><?= e(kt_en_text(setting('shop_address', 'Dwarka, Gujarat'), 'Dwarka, Gujarat')) ?></p>
-      <p class="opacity-70 mt-1">📞 <?= e(setting('shop_phone', '9978123146')) ?></p>
-      <a href="https://maps.google.com/?q=<?= urlencode(setting('shop_address', 'Dwarka, Gujarat')) ?>"
+      <p class="opacity-70 mt-1">📞 <a href="tel:<?= e(kt_phone_e164((string) setting('shop_phone', '9978123146'))) ?>"><?= e(kt_phone_show((string) setting('shop_phone', '9978123146'))) ?></a></p>
+      <p class="opacity-70 mt-1">WhatsApp: <a href="https://wa.me/<?= e($waShop) ?>"><?= e(kt_phone_show((string) $waShop)) ?></a></p>
+      <p class="opacity-70 mt-1"><a class="hover:underline" href="https://akdwk.in/">akdwk.in</a> · <a class="hover:underline" href="https://shop.akdwk.in/">shop.akdwk.in</a></p>
+      <a href="https://maps.google.com/?q=<?= urlencode(kt_business_name() . ', ' . kt_en_text(setting('shop_address', 'Dwarka, Gujarat'), 'Dwarka, Gujarat')) ?>"
          target="_blank" rel="noopener" class="text-[color:var(--peacock-teal)] hover:underline mt-1 inline-block">Google Maps 📍</a>
     </div>
   </div>
@@ -50,7 +52,7 @@ $waShop = normalize_phone(setting('shop_whatsapp', setting('wa_sender', '9199781
   </div>
   <?php endif; ?>
   <div class="text-center py-4 hare-krishna-mark text-[color:var(--gold)]">Hare Krishna Hare Krishna, Krishna Krishna Hare Hare</div>
-  <div class="text-center pb-6 text-xs opacity-60">© <?= date('Y') ?> <?= e(brand_name()) ?> · <?= e(setting('shop_name', 'AK Computer')) ?>, Dwarka</div>
+  <div class="text-center pb-6 text-xs opacity-60">© <?= date('Y') ?> <?= e(brand_name()) ?> by <?= e(kt_business_name()) ?>, Dwarka</div>
 </footer>
 
 <!-- Floating WhatsApp -->
@@ -60,7 +62,7 @@ $waShop = normalize_phone(setting('shop_whatsapp', setting('wa_sender', '9199781
 </a>
 
 <!-- Mobile bottom nav -->
-<nav class="bottom-nav md:hidden">
+<nav class="bottom-nav md:hidden" aria-label="Quick links">
   <a href="<?= SITE_URL ?>/"><i data-lucide="home" class="w-5 h-5"></i><?= t('home') ?></a>
   <a href="<?= SITE_URL ?>/#categories"><i data-lucide="grid-3x3" class="w-5 h-5"></i><?= t('all_tools') ?></a>
   <?php if (kt_all_free()): ?>

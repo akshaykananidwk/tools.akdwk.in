@@ -6,7 +6,10 @@
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/csrf.php';
-kt_session_start();
+// Anonymous visitors get no session (so pages can be cached). Pages with a form start one before this file,
+// and the tool APIs ask /api/csrf.php for a token when they need it (csrf() in app.js).
+if (kt_has_session()) kt_session_start();
+kt_public_cache();
 if (!defined('KT_ROOT_PUBLIC')) define('KT_ROOT_PUBLIC', dirname(__DIR__));
 
 $lang     = current_lang();
@@ -35,7 +38,7 @@ $gaId     = kt_ga_id();
 // Self-canonical: the path only, so ?ref= (AK Earn partner links), ?utm_… and other tracking
 // parameters never create duplicate URLs. Only real pagination (?page=N) is kept. /index.php → /.
 $reqUri = $_SERVER['REQUEST_URI'] ?? '/';
-$cleanPath = preg_replace('#/index\.php$#', '/', (string) parse_url($reqUri, PHP_URL_PATH)) ?: '/';
+$cleanPath = preg_replace(['#/index\.php$#', '#\.php/.*$#'], ['/', '.php'], (string) parse_url($reqUri, PHP_URL_PATH)) ?: '/';
 parse_str((string) parse_url($reqUri, PHP_URL_QUERY), $__qs);
 $cleanUri = $cleanPath . (isset($__qs['page']) && ctype_digit((string) $__qs['page']) && (int) $__qs['page'] > 1 ? '?page=' . (int) $__qs['page'] : '');
 unset($__qs);
@@ -55,8 +58,10 @@ $siteName = brand_name();
 <meta property="og:title" content="<?= e($title) ?>">
 <meta property="og:description" content="<?= e($desc) ?>">
 <meta property="og:image" content="<?= e($og) ?>">
+<?php if (empty($page_og) || !empty($page_og_std)): ?><meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630"><?php endif; ?>
 <meta property="og:url" content="<?= e($canonical) ?>">
-<meta property="og:type" content="website">
+<meta property="og:type" content="<?= e($page_og_type ?? 'website') ?>">
 <meta property="og:locale" content="en_IN">
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
@@ -90,15 +95,11 @@ if ($__css !== ''): ?>
 <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/tailwind.css?v=<?= asset_ver() ?>">
 <?php endif; unset($__css, $__f, $__p); ?>
 <script src="<?= SITE_URL ?>/assets/js/icons.js?v=<?= asset_ver() ?>" defer></script>
-<script>window.KT = { url: <?= json_encode(SITE_URL) ?>, lang: <?= json_encode($lang) ?>, csrf: <?= json_encode(csrf_token()) ?>, loggedIn: <?= is_logged_in() ? 'true' : 'false' ?>, ver: <?= json_encode(asset_ver()) ?> };</script>
+<script>window.KT = { url: <?= json_encode(SITE_URL) ?>, lang: <?= json_encode($lang) ?>, csrf: <?= json_encode(session_status() === PHP_SESSION_ACTIVE ? csrf_token() : '') ?>, loggedIn: <?= is_logged_in() ? 'true' : 'false' ?>, ver: <?= json_encode(asset_ver()) ?> };</script>
 <?php
-// Site-wide structured data: Organization + WebSite (Sitelinks Search box).
+// Structured data of the home page: the business (ComputerStore) and its website, linked by @id.
 $orgLd = json_encode(['@context' => 'https://schema.org', '@graph' => [
-    ['@type' => 'Organization', '@id' => SITE_URL . '/#org', 'name' => 'AK Computer',
-     'url' => SITE_URL, 'logo' => SITE_URL . '/assets/img/logo/logo.svg',
-     'description' => 'Computer & CCTV shop in Dwarka, Gujarat — makers of Krishna Tools.',
-     'address' => array_filter(['@type' => 'PostalAddress', 'streetAddress' => setting('shop_address', ''), 'addressLocality' => 'Dwarka', 'addressRegion' => 'Gujarat', 'postalCode' => '361335', 'addressCountry' => 'IN']),
-     'contactPoint' => ['@type' => 'ContactPoint', 'telephone' => setting('shop_phone', ''), 'contactType' => 'customer service']],
+    kt_org_ld(),
     ['@type' => 'WebSite', '@id' => SITE_URL . '/#website', 'url' => SITE_URL,
      'name' => $siteName, 'alternateName' => ['Krishna Tools by AK Computer', 'tools.akdwk.in'], 'publisher' => ['@id' => SITE_URL . '/#org'],
      'inLanguage' => 'en',
@@ -138,7 +139,7 @@ if (!empty($breadcrumb) && !str_contains((string) ($extra_head ?? ''), 'Breadcru
 <?php // A festival within a week: one ribbon linking to its ready wishes.
 $__sn = array_values(array_filter(kt_season_tools(1), fn($x) => $x[1]['days'] <= 7 && $x[1]['days'] >= 0));
 if ($__sn && ($page_canonical ?? '') !== SITE_URL . '/tool/' . $__sn[0][0]['slug']): [$__st, $__ss] = $__sn[0]; ?>
-<a href="<?= SITE_URL ?>/tool/<?= e($__st['slug']) ?>" class="festival-ribbon text-sm block">🎉 <?= e($__ss['label']) ?> is <?= e(kt_season_when($__ss)) ?> — <?= e(kt_season_name($__st, $__ss)) ?>, ready to copy &amp; send →</a>
+<a href="<?= SITE_URL ?>/tool/<?= e($__st['slug']) ?>" class="festival-ribbon text-sm <?= preg_match('#^/(tool|convert)#', $cleanPath) ? 'hidden md:block' : 'block' ?>">🎉 <?= e($__ss['label']) ?> is <?= e(kt_season_when($__ss)) ?> — <?= e(kt_season_name($__st, $__ss)) ?>, ready to copy &amp; send →</a>
 <?php endif; ?>
 <?php if ($fest === 'janmashtami'): ?>
 <div class="festival-ribbon text-sm">🦚 Happy Janmashtami from Krishna Tools! 🎉</div>
@@ -147,18 +148,18 @@ if ($__sn && ($page_canonical ?? '') !== SITE_URL . '/tool/' . $__sn[0][0]['slug
 <header class="sticky top-0 z-40 backdrop-blur bg-[color:var(--card)]/90 border-b" style="border-color:var(--border)">
   <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
     <a href="<?= SITE_URL ?>/" class="flex items-center gap-2 shrink-0">
-      <img src="<?= SITE_URL ?>/assets/img/logo/logo.svg" alt="Krishna Tools" class="w-9 h-9" onerror="this.style.display='none'">
+      <img src="<?= SITE_URL ?>/assets/img/logo/logo.svg" alt="" width="36" height="36" class="w-9 h-9" onerror="this.style.display='none'">
       <span class="brand-title text-xl md:text-2xl brand"><?= e(brand_name()) ?></span>
     </a>
 
     <div class="hidden md:flex flex-1 max-w-md relative">
-      <input id="globalSearch" type="text" placeholder="<?= t('search_tools') ?>"
+      <input id="globalSearch" type="search" aria-label="Search tools" placeholder="<?= t('search_tools') ?>"
              class="kt-input pl-10" autocomplete="off">
       <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-60"></i>
       <div id="searchResults" class="absolute top-12 left-0 right-0 kt-card p-2 hidden max-h-80 overflow-auto z-50"></div>
     </div>
 
-    <nav class="flex items-center gap-1 md:gap-2">
+    <nav class="flex items-center gap-1 md:gap-2" aria-label="Main">
       <button id="mobileSearchBtn" class="btn btn-ghost !px-2 md:hidden" title="Search tools and converters" aria-label="Search"><i data-lucide="search" class="w-4 h-4"></i></button>
       <a href="<?= SITE_URL ?>/converters.php" class="hidden md:inline-block btn btn-ghost text-sm">Converters</a>
       <?php if (!kt_all_free()): ?><a href="<?= SITE_URL ?>/pricing.php" class="hidden md:inline-block btn btn-ghost text-sm"><?= t('pricing') ?></a><?php endif; ?>
@@ -177,13 +178,13 @@ if ($__sn && ($page_canonical ?? '') !== SITE_URL . '/tool/' . $__sn[0][0]['slug
 </header>
 <!-- Mobile search (header icon toggles it): tools + converters, suggestions while typing -->
 <div id="mobileSearchBar" class="hidden md:hidden max-w-7xl mx-auto px-4 pt-3 relative">
-  <input id="mobileSearch" type="search" placeholder="Search tools or type “30 qtl to kg”" class="kt-input pl-10" autocomplete="off" enterkeyhint="go">
+  <input id="mobileSearch" type="search" aria-label="Search tools and converters" placeholder="Search tools or type “30 qtl to kg”" class="kt-input pl-10" autocomplete="off" enterkeyhint="go">
   <i data-lucide="search" class="w-4 h-4 absolute left-7 top-[1.6rem] opacity-60"></i>
   <div id="mobileResults" class="absolute left-4 right-4 top-16 kt-card p-2 hidden max-h-96 overflow-auto z-50"></div>
 </div>
 
 <?php if (!empty($breadcrumb)): ?>
-<nav class="max-w-7xl mx-auto px-4 py-2 text-xs opacity-70 flex items-center gap-2 flex-wrap">
+<nav aria-label="Breadcrumb" class="max-w-7xl mx-auto px-4 py-2 text-xs opacity-70 flex items-center gap-2 flex-wrap">
   <?php foreach ($breadcrumb as $i => $bc): ?>
     <?php if ($i) echo '<span>/</span>'; ?>
     <?php if (!empty($bc['url'])): ?><a href="<?= e($bc['url']) ?>" class="hover:text-[color:var(--saffron)]"><?= e($bc['label']) ?></a>

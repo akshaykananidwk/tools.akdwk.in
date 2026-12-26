@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function admin_login_csrf(): void {
     kt_session_start();
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
-        http_response_code(419);
+        http_response_code(403);
         exit('CSRF');
     }
 }

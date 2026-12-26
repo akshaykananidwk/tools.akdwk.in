@@ -6,9 +6,9 @@
  *   - a list of real search phrases (hand-picked for the core tools, `kw` in the
  *     packs, plus phrases built from the tool name and type),
  *   - a search-friendly <title> and meta description,
- *   - a short "About" paragraph and a visible "People also search for" list,
- *     so the page text itself contains those phrases (the meta keywords tag is
- *     ignored by Google; visible text is what counts).
+ *   - a short "About" paragraph. The phrases are used for the site search and to
+ *     choose wording; they are not printed as a list on the page (keyword lists
+ *     read as spam to visitors and to Google).
  */
 
 /** Hand-picked search phrases for the original core tools (highest search volume). */
@@ -204,6 +204,8 @@ function kt_seo_title(array $t): string {
     // Google shows the site name ("Krishna Tools") above every result, so the title spends its
     // characters on what makes people click: the tool name plus one concrete benefit.
     $fixed = [   // hand-written for the most-searched tools
+        'monitor-refresh-rate-bandwidth-calculator' => 'Refresh Rate, Frame Time and Cable Bandwidth Calculator',
+        'price-change-break-even-volume-calculator' => 'Price Change Break-Even Sales Volume Calculator',
         'internet-speed-test' => 'Internet Speed Test – Check Your Mbps Free, No App',
         'cctv-quotation' => 'CCTV Quotation Generator – Free Format with GST (PDF)',
         'age-calculator' => 'Age Calculator – Exact Age in Years, Months & Days',
@@ -215,8 +217,25 @@ function kt_seo_title(array $t): string {
         'gujarati-hindi-number-converter' => 'English to Gujarati Numbers Converter (and Hindi Numerals)',
         'typing-test' => 'Typing Test – Check Your Typing Speed (WPM) Free, 1–5 Min',
         'govt-job-age-limit-calculator' => 'Govt Job Age Calculator (UPSC, SSC) – Age Limit & Relaxation',
+        'pdf-compress' => 'Compress PDF to 100KB, 200KB or 500KB – Free, No Upload',
+        'api-tester' => 'API Tester and REST Client Online | Krishna Tools',
+        'backup-estimator' => 'Backup Storage Size Estimator | Krishna Tools',
+        'base64-encoder' => 'Base64 Encoder and Decoder | Krishna Tools',
+        'cctv-bandwidth-calculator' => 'CCTV Bandwidth Calculator for Remote Viewing',
+        'cctv-storage-calculator' => 'CCTV Storage Calculator: HDD Size by Camera and Days',
+        'chinese-zodiac-calculator' => 'Chinese Zodiac Calculator by Birth Year',
+        'countdown-timer' => 'Online Countdown Timer and Stopwatch',
+        'cron-parser' => 'Cron Expression Parser with Next Run Times',
+        'csv-merger' => 'Merge CSV Files Online, No Upload | Krishna Tools',
+        'csv-to-excel' => 'CSV to Excel Converter, Batch with ZIP Download',
+        'currency-converter' => 'Currency Converter with Manual Rate Option',
+        'data-storage-converter' => 'Data Storage Converter: KB, MB, GB, TB (1000 and 1024)',
+        'date-add-subtract' => 'Add or Subtract Days and Months from a Date',
+        'days-calculator' => 'Days Between Dates Calculator with Working Days',
+        'discount-calculator' => 'Discount Calculator: Price After Percentage Off',
     ];
     if (isset($fixed[$t['slug']])) return $fixed[$t['slug']];
+    if (!empty($t['title_en'])) return $t['title_en'];
     $name = $t['name_en'];
     // A festival that is coming up: people search with the year ("happy new year wishes in gujarati 2027").
     if ($season = kt_season_for($t['slug'])) $name = kt_season_name($t, $season);
@@ -234,22 +253,47 @@ function kt_seo_title(array $t): string {
     if (stripos($name, 'free') !== false) $hooks = array_map(fn($h) => str_replace(['Free, ', 'Free & ', ' – Free Online', ' – Free'], ['', '', ' – Online', ''], $h), $hooks);
     $hooks[] = '';
     foreach ([$name, preg_replace('/\s+[–—]\s+.*$/u', '', $name), preg_replace('/\s*\([^)]*\)\s*$/u', '', preg_replace('/\s+[–—]\s+.*$/u', '', $name))] as $base) {
-        foreach ($hooks as $h) if (mb_strlen($base . $h) <= 65) return $base . $h;
+        foreach ($hooks as $h) if (mb_strlen($base . $h) <= 60) return $base . $h;
     }
     $short = preg_replace('/\s+[–—]\s+.*$/u', '', $name);
-    return mb_strlen($short) <= 68 ? $short : rtrim(mb_substr($short, 0, 66)) . '…';
+    return $short;
 }
 
 /** Meta description: tool description + benefits, trimmed to ~158 characters. */
 function kt_seo_desc(array $t): string {
+    $fixed = [   // hand-written
+        'pdf-compress' => 'Compress a PDF to under 100 KB, 200 KB, 500 KB or 1 MB for online forms. Pages are saved as images. Runs in your browser: no upload, no login.',
+        'age-calculator' => 'Find your exact age in years, months and days, plus the days left to your next birthday. You can also set an "age as on" date for forms and exams.',
+        'api-tester' => 'Send GET, POST, PUT or DELETE requests to any REST API and inspect the response. Free, no login, works on mobile.',
+        'backup-estimator' => 'Estimate how much storage your backups need before you choose a drive or plan. Free, no login, works on mobile.',
+        'base64-encoder' => 'Encode text to Base64 or decode it back. The conversion happens in your browser, so nothing is sent to a server. Free, no login.',
+        'cctv-bandwidth-calculator' => 'Work out the upload speed (Mbps) your site needs to view CCTV cameras remotely. Free, no login, works on mobile.',
+        'cctv-quotation' => 'Make a CCTV quotation with GST and download it as a PDF on AK Computer letterhead. Free, no login, works on mobile.',
+        'cctv-storage-calculator' => 'Work out the hard disk size your CCTV system needs from the number of cameras, resolution and recording days. Free, no login.',
+        'chinese-zodiac-calculator' => 'Find your Chinese zodiac animal and element from your birth year. Free, no login, works on mobile.',
+        'countdown-timer' => 'Run a countdown timer or a stopwatch in your browser. Free, no login, works on mobile.',
+        'cron-parser' => 'Paste a cron expression to get a plain explanation and see its next run times. Free, no login, works on mobile.',
+        'csv-merger' => 'Combine multiple CSV files into one without uploading them. Free, no login, works on mobile.',
+        'csv-to-excel' => 'Convert one CSV file or many to Excel at once and download them all as a ZIP. Free, no login, works on mobile.',
+        'currency-converter' => 'Convert currencies such as USD to INR with a live rate, or enter your own rate if needed. Free, no login.',
+        'data-storage-converter' => 'Convert between bit, byte, KB, MB, GB and TB using either 1000 or 1024 units. Free, no login, works on mobile.',
+        'date-add-subtract' => 'Pick a date and add or subtract days or months to get the new date. Free, no login, works on mobile.',
+        'days-calculator' => 'Count the total days, weeks and working days between two dates. Free, no login, works on mobile.',
+        'discount-calculator' => 'Enter a price and discount to see the final price after the discount. Free, no login, works on mobile.',
+    ];
+    if (isset($fixed[$t['slug']])) return $fixed[$t['slug']];
     $d = trim($t['desc_en'] ?? '');
-    // Very short descriptions (older core tools) get the top search phrases added.
+    // Very short descriptions (older core tools) get one line on how to use them.
     $bulk = kt_is_bulk($t);
     if (mb_strlen($d) < 80) {
         $merge = in_array($t['engine'] ?? '', ['img-to-pdf', 'pdf-merge', 'csv-merge'], true);
         $d = rtrim($d, '.') . ($bulk ? ($merge ? '.' : ' – one file or many at once, download all as ZIP.') : '.');
-        $kw = array_slice(kt_tool_keywords($t), 1, 2);
-        if ($kw) $d .= ' Also works as ' . implode(' and ', $kw) . '.';
+        // Say how it is used, in the tool's own words (its first guide steps), instead of repeating search phrases.
+        require_once __DIR__ . '/tools_i18n.php';
+        foreach (array_slice(tool_guide($t), 0, 2) as $step) {
+            $step = rtrim(trim($step), '.') . '.';
+            if (mb_strlen($d . ' ' . $step) <= 126) $d .= ' ' . $step;
+        }
     } elseif ($bulk) {
         $d = rtrim($d, '.') . '. Works in bulk too.';
     }
@@ -257,10 +301,11 @@ function kt_seo_desc(array $t): string {
     $s = $d;
     if (mb_strlen($s . $tail) <= 158) $s .= $tail;
     elseif (mb_strlen($s) > 158) {
-        // Cut at the last full stop or comma that fits, so the snippet reads naturally.
-        $cut = mb_substr($s, 0, 156);
-        $p = max(mb_strrpos($cut, '. ') ?: 0, mb_strrpos($cut, ', ') ?: 0);
-        $s = $p > 90 ? rtrim(mb_substr($cut, 0, $p), ' ,') . '.' : rtrim(mb_substr($cut, 0, 154), " ,.;:") . '…';
+        // Cut after the last full sentence that fits, else at a word: never in the middle of a list with a full stop.
+        $cut = mb_substr($s, 0, 158);
+        $p = mb_strrpos($cut, '. ') ?: 0;
+        $s = $p > 105 && !preg_match('/\b(e\.g|i\.e|approx|vs|no)$/i', mb_substr($cut, 0, $p)) ? mb_substr($cut, 0, $p + 1)
+            : rtrim(mb_substr($cut, 0, mb_strrpos(mb_substr($cut, 0, 156), ' ') ?: 155), ' ,.;:–—') . '…';
     }
     return $s;
 }
@@ -269,17 +314,19 @@ function kt_seo_desc(array $t): string {
 function kt_tool_about(array $t, array $kw): string {
     if (!empty($t['about'])) return $t['about'];
     $name = $t['name_en'];
-    $alt = array_values(array_filter(array_slice($kw, 0, 6), fn($k) => mb_strtolower($k) !== mb_strtolower($name)));
-    $also = $alt ? ' People also search for it as ' . implode(', ', array_map(fn($k) => '"' . $k . '"', array_slice($alt, 0, 3))) . '.' : '';
     $kind = match ($t['engine'] ?? '') {
         'formula' => 'Type your numbers and the answer updates instantly.',
         'textgen' => 'Fill in the names or details and pick a ready-made message to copy or send on WhatsApp.',
         'card' => 'Type your text, choose a size and colours, and download a ready image for WhatsApp status or Instagram.',
         'doc' => 'Fill in the form and print it or download a PDF in seconds.',
+        'server-convert' => 'Choose your file and download the PDF.',
         default => 'Everything works right in your browser – on mobile or computer.',
     };
+    $privacy = ($t['engine'] ?? '') === 'server-convert'
+        ? 'There is no sign-up and no app to install. This tool may send the file to our server to convert it, and the file is deleted there right after.'
+        : 'There is no sign-up, no app to install and your data stays in your browser.';
     if (kt_is_bulk($t)) $kind .= ' You can select one file or many files together (bulk) and download them all in one ZIP.';
-    return "{$name} by Krishna Tools is a free online tool. {$kind}{$also} There is no sign-up, no app to install and your data stays in your browser.";
+    return "{$name} by Krishna Tools is a free online tool. {$kind} {$privacy}";
 }
 
 /**

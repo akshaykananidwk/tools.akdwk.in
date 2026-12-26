@@ -142,7 +142,7 @@ reg('textgen', function (mount, opt, ctx) {
       <select class="kt-select" id="f__lang"><option value="both" selected>Gujarati + English</option><option value="gu">Gujarati (ગુજરાતી)</option><option value="en">English</option></select></div>`));
   }
   mount.appendChild(form);
-  const out = el('<div class="mt-5 grid gap-3"></div>'); mount.appendChild(out);
+  const out = el('<div class="mt-5 grid gap-3" role="status" aria-live="polite"></div>'); mount.appendChild(out);
   let all = '', lastLog = 0;
   const used = () => { if (ctx.toolId && Date.now() - lastLog > 30000) { lastLog = Date.now(); logUsage(ctx.toolId); } };
   function run() {

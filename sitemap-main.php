@@ -14,10 +14,8 @@ $base = rtrim(SITE_URL, '/');
 $part = $_GET['part'] ?? '';
 $onlyCat = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['cat'] ?? ''));
 
-$mtime = fn(array $files) => date('Y-m-d', max(array_map(fn($f) => (int) @filemtime($f), $files)));
-$siteMod = $mtime([__DIR__ . '/index.php', __DIR__ . '/includes/header.php', __DIR__ . '/includes/footer.php']);
-$toolMod = $mtime(array_merge(glob(__DIR__ . '/includes/tools_more/*.php') ?: [], glob(__DIR__ . '/includes/en/*.php') ?: [],
-    [__DIR__ . '/includes/tools_registry.php', __DIR__ . '/includes/seo.php', __DIR__ . '/includes/tool_wrapper.php']));
+$siteMod = KT_PAGES_UPDATED;
+$toolMod = KT_TOOLS_UPDATED;
 
 $disabled = [];
 try { foreach (all("SELECT slug FROM " . tbl('tools') . " WHERE is_active = 0") as $r) $disabled[$r['slug']] = true; } catch (Throwable $e) {}
@@ -28,10 +26,9 @@ if ($part === '' || $part === 'pages') {
     $urls[] = [$base . '/', $siteMod, 'daily', '1.0'];
     $urls[] = [$base . '/converters.php', $siteMod, 'weekly', '0.8'];
     $urls[] = [$base . '/blog/', null, 'weekly', '0.7'];
-    $urls[] = [$base . '/pricing.php', null, 'monthly', '0.4'];
-    $urls[] = [$base . '/about.php', date('Y-m-d', (int) @filemtime(__DIR__ . '/about.php')), 'monthly', '0.4'];
+    $urls[] = [$base . '/about.php', $siteMod, 'monthly', '0.4'];
     $urls[] = [$base . '/contact.php', null, 'monthly', '0.4'];
-    foreach (['privacy', 'terms', 'disclaimer'] as $lp) $urls[] = [$base . "/$lp.php", date('Y-m-d', (int) @filemtime(__DIR__ . "/$lp.php")), 'yearly', '0.3'];
+    foreach (['privacy', 'terms', 'disclaimer'] as $lp) $urls[] = [$base . "/$lp.php", null, 'yearly', '0.3'];
     foreach (kt_categories() as $c) $urls[] = [$base . '/category/' . $c['slug'], $toolMod, 'weekly', '0.8'];
     require_once __DIR__ . '/includes/blog_articles.php';
     foreach (kt_blog_articles() as $bs => $ba) $urls[] = [$base . '/blog/' . $bs, $ba['date'], 'monthly', '0.7'];

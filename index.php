@@ -13,7 +13,7 @@ try { foreach (all("SELECT slug, is_active, is_premium, views FROM " . tbl('tool
 
 $en = current_lang() === 'en';
 $nTools = (int) (floor(count($tools) / 50) * 50); // "700+" style rounded count
-$page_title = brand_name() . " — {$nTools}+ Free Online Tools & Unit Converters";
+$page_title = brand_name() . " by AK Computer: {$nTools}+ Free Online Tools";
 $page_desc  = "{$nTools}+ free online tools and unit converters by AK Computer, Dwarka: PDF, image, GST, CCTV, quotation, age and BMI calculators. No login needed.";
 $perCat = 8; // home shows the first 8 tools of each category; the rest live on the category page
 $page_keywords = 'online tools, free tools, pdf converter, image compressor, cctv storage calculator, gst calculator, qr code generator, invoice generator, AK Computer Dwarka';
@@ -22,15 +22,15 @@ require __DIR__ . '/includes/header.php';
 <!-- Hero -->
 <section class="hero-krishna rounded-3xl p-8 md:p-12 mt-4 text-center relative">
   <div class="text-5xl mb-3">🦚</div>
-  <h1 class="brand-title text-3xl md:text-5xl mb-3"><?= e(brand_name()) ?></h1>
-  <p class="text-lg opacity-80 max-w-2xl mx-auto"><?= t('tagline') ?></p>
+  <h1 class="brand-title text-3xl md:text-5xl mb-3"><?= e(brand_name()) ?>: Free Online Tools &amp; Unit Converters</h1>
+  <p class="text-lg opacity-80 max-w-2xl mx-auto">PDF, photo, GST, CCTV, land and mandi unit calculators, made by <a class="underline" href="<?= SITE_URL ?>/about.php"><?= e(kt_business_name()) ?></a>, a computer shop in Dwarka, Gujarat.</p>
   <div class="max-w-xl mx-auto mt-6 relative">
-    <input id="heroSearch" type="text" placeholder="<?= t('search_tools') ?>" class="kt-input !py-3 pl-11 text-lg" autocomplete="off">
+    <input id="heroSearch" type="search" aria-label="Search all tools and converters" placeholder="<?= t('search_tools') ?>" class="kt-input !py-3 pl-11 text-lg" autocomplete="off">
     <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 opacity-60"></i>
     <div id="heroResults" class="absolute top-14 left-0 right-0 kt-card p-2 hidden max-h-96 overflow-auto z-30 text-left"></div>
   </div>
   <div class="flex items-center justify-center gap-4 mt-5 text-sm opacity-70 flex-wrap">
-    <span>✅ <?= count($tools) ?>+ <?= t('all_tools') ?></span>
+    <span>✅ <?= $nTools ?>+ tools</span>
     <span>🔒 <?= T_bilingual('બ્રાઉઝરમાં સુરક્ષિત', 'Secure in browser') ?></span>
     <span>🆓 <?= T_bilingual('100% ફ્રી, લોગિન વગર', '100% free, no login') ?></span>
   </div>
@@ -112,18 +112,19 @@ $__nt = array_values(array_filter(array_map(fn($s) => kt_tool($s), $__new))); ?>
 </div>
 
 <!-- Tool grid grouped by category -->
-<?php foreach ($cats as $c):
+<?php $__sec = 0; foreach ($cats as $c):
     $catTools = array_values(array_filter($tools, fn($t) => $t['cat'] === $c['slug']));
     if (!$catTools) continue;
     $catCount = count($catTools);
-    $catTools = array_slice($catTools, 0, $perCat); ?>
-  <section class="cat-section mb-8" data-cat="<?= e($c['slug']) ?>">
+    $catTools = array_slice($catTools, 0, $perCat);
+    $lite = ++$__sec > 4;   // further down the page: the same links as plain tiles (a third of the HTML elements) ?>
+  <section class="cat-section mb-8<?= $lite ? ' cv-auto' : '' ?>" data-cat="<?= e($c['slug']) ?>">
     <div class="flex items-center gap-3 mb-4">
       <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white" style="background:<?= e($c['color']) ?>">
         <i data-lucide="<?= e($c['icon']) ?>" class="w-5 h-5"></i></div>
       <div>
         <h2 class="section-title text-xl"><?= e(loc($c, 'name')) ?></h2>
-        <div class="text-xs opacity-60"><?= $catCount ?> <?= t('all_tools') ?></div>
+        <div class="text-xs opacity-60"><?= $catCount ?> tools</div>
       </div>
       <a href="<?= SITE_URL ?>/category/<?= e($c['slug']) ?>" class="ml-auto text-sm text-[color:var(--peacock-teal)] hover:underline"><?= T_bilingual('બધા ' . $catCount . ' જુઓ', 'View all ' . $catCount) ?> →</a>
     </div>
@@ -132,6 +133,7 @@ $__nt = array_values(array_filter(array_map(fn($s) => kt_tool($s), $__new))); ?>
         $db = $dbTools[$t['slug']] ?? null;
         if ($db && (int) $db['is_active'] === 0) continue;
         $prem = !kt_all_free() && ($t['premium'] || ($db && (int) $db['is_premium'] === 1)); ?>
+        <?php if ($lite): ?><a href="<?= SITE_URL ?>/tool/<?= e($t['slug']) ?>" class="kt-card p-3 block tool-item text-sm font-semibold leading-tight" title="<?= e(loc($t, 'desc')) ?>" data-name="<?= e(strtolower($t['name_en'] . ' ' . $t['slug'])) ?>"><?= e(loc($t, 'name')) ?></a><?php continue; endif; ?>
         <a href="<?= SITE_URL ?>/tool/<?= e($t['slug']) ?>" class="kt-card tool-card p-4 block tool-item"
            data-name="<?= e(strtolower($t['name_en'] . ' ' . $t['slug'])) ?>">
           <div class="flex items-start justify-between">

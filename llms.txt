@@ -1,0 +1,9 @@
+# Krishna Tools
+
+> Free online tools and unit converters by AK Computer, a computer and CCTV shop in Dwarka, Gujarat, India. No sign-up; most tools work inside the browser.
+
+## Main pages
+- [All tools](https://tools.akdwk.in/): PDF, image, GST, CCTV, education and business tools
+- [Unit converters](https://tools.akdwk.in/converters.php): metric, imperial and Indian units (quintal, maund, tola, bigha, guntha)
+- [Guides](https://tools.akdwk.in/blog/): mandi units, gold weights, land area, CCTV storage, exam age limits
+- [About](https://tools.akdwk.in/about.php): who runs the site and how to contact the shop

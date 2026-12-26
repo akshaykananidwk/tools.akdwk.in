@@ -141,10 +141,12 @@ body {
 .cat-chip:hover, .cat-chip.active { background:var(--gold); color:#111; border-color:var(--gold); }
 
 /* FAQ accordion */
-.faq-q { cursor:pointer; font-weight:600; padding:.8rem 0; display:flex; justify-content:space-between; gap:1rem; }
-.faq-a { max-height:0; overflow:hidden; transition:max-height .25s ease; color:#6B7280; }
+.faq-q { width:100%; text-align:left; color:inherit; background:none; border:0; cursor:pointer; font-weight:600; padding:.8rem 0; display:flex; justify-content:space-between; gap:1rem; }
+.faq-q:focus-visible { outline:2px solid var(--gold); outline-offset:2px; border-radius:6px; }
+.faq-a { max-height:0; overflow:hidden; visibility:hidden; transition:max-height .25s ease; color:#6B7280; }
 [data-theme="dark"] .faq-a { color:#9CA3AF; }
-.faq-item.open .faq-a { max-height:400px; }
+.faq-item.open .faq-a { max-height:900px; visibility:visible; }
+.faq-item.open .faq-q svg { transform:rotate(180deg); }
 
 /* Watermark footer */
 .hare-krishna-mark { opacity:.5; letter-spacing:.35em; font-weight:600; }
@@ -209,10 +211,10 @@ body {
 /* Cookie choice for Google Analytics (shown only when a GA4 ID is set; fixed, so nothing on the page moves) */
 .kt-consent { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 76px; max-width: 520px; margin: 0 auto;
   background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 14px;
-  box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 14px 16px; font-size: 14px; line-height: 1.45; }
+  box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 10px 14px; font-size: 13px; line-height: 1.4; }
 .kt-consent a { color: var(--peacock-teal); text-decoration: underline; }
-.kt-consent-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
-.kt-consent-btns .btn { padding: .45rem 1rem; }
+.kt-consent-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.kt-consent-btns .btn { padding: .35rem .9rem; }
 @media (min-width: 768px) { .kt-consent { bottom: 20px; left: 20px; right: auto; } }
 
 /* "Rates used in this tool" box (includes/rates.php) */
@@ -220,3 +222,9 @@ body {
 .rates-box a { text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
 .rates-box .rates-warn { color: #b45309; font-weight: 600; }
 [data-theme="dark"] .rates-box .rates-warn { color: #fbbf24; }
+
+/* Sections far down the home page are laid out only when the visitor scrolls near them */
+.cv-auto { content-visibility:auto; contain-intrinsic-size:auto 330px; }
+
+/* The message box has no text until it is needed: keep the empty box off the screen */
+.kt-toast:empty { display:none; }

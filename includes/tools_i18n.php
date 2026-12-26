@@ -40,7 +40,9 @@ function tool_faq(array $tool): array {
         ? 'Yes, this tool is completely free with no daily limit, no watermark and no login.'
         : 'હા, આ ટૂલ સંપૂર્ણ ફ્રી છે. કોઈ દૈનિક મર્યાદા, વોટરમાર્ક કે લોગિનની જરૂર નથી.';
     foreach ($faq as &$qa) {
-        if (preg_match('/premium|પ્રીમિયમ|per day|free plan|daily limit|દરરોજ|ફ્રી માં/iu', $qa[1] ?? '')) {
+        // Only answers about the old plans. "per day" or "premium" alone is normal text in a formula
+        // ("hours recorded per day", "crop insurance premium"), so those must never match.
+        if (preg_match('/\bfree plan\b|\bpremium (removes|unlocks|allow|allows|allowing|users?|plan|members?|gives|lifts)\b|\b(with|while|and) premium\b|daily limit/iu', $qa[1] ?? '')) {
             $qa[1] = $free;
         }
     }

@@ -11,7 +11,7 @@ require_admin();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     kt_session_start();
     if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) {
-        http_response_code(419);
+        http_response_code(403);
         exit('CSRF');
     }
     admin_stream_backup();

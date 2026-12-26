@@ -380,13 +380,14 @@ function gen_word_name(string $unit, string $cat, float $count): string {
     return preg_replace(['/\bUs\b/', '/\bUk\b/', '/\bBtu\b/', '/\bMmhg\b/', '/\bPsi\b/'], ['US', 'UK', 'BTU', 'mmHg', 'PSI'], $w);
 }
 
-/** Title number: 2 decimals (20.83), more digits only for tiny values (0.000417). */
+/** Title number: at least four correct digits (20.83, 0.082, 0.0004167). */
 function gen_title_num(float $n): string {
     $a = abs($n);
     if ($a == 0) return '0';
-    if ($a >= 0.01) return rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
-    if ($a < 1e-6) return gen_fmt($n);
-    return rtrim(rtrim(number_format($n, (int) max(2, 2 - floor(log10($a))), '.', ''), '0'), '.');
+    if ($a >= 1e15 || $a < 1e-6) return gen_sci($n);
+    // Four significant digits: "82 g = 0.082 kg", never a wrong "0.08".
+    $dec = $a >= 10 ? 2 : 3 - (int) floor(log10($a));
+    return rtrim(rtrim(number_format($n, $dec, '.', ''), '0'), '.');
 }
 
 /** True when at least one side of the pair is a word unit: titles then use plural words. */
@@ -421,20 +422,20 @@ function gen_seo_title(array $p, array $C): string {
             $v = gen_plain($vv); $r = gen_title_num($rr);
             $A = gen_title_unit($p['from'], $cat, $vv); $B = gen_title_unit($p['to'], $cat, 2); $Br = gen_title_unit($p['to'], $cat, (float) $r);
             $Bans = gen_is_word_unit($p['to']) ? $Br : $ts;
-            if (($sp = gen_time_split($p)) !== '' && mb_strlen("$v $A to $B = $r $Bans ($sp)") <= 65) return "$v $A to $B = $r $Bans ($sp)";
-            foreach (gen_title_hooks($p, ["$v $A to $B = $r $Bans", "$v $A in $B = $r $Bans"], "$v $A in $B") as $t) if (mb_strlen($t) <= 65) return $t;
+            if (($sp = gen_time_split($p)) !== '' && mb_strlen("$v $A to $B = $r $Bans ($sp)") <= 60) return "$v $A to $B = $r $Bans ($sp)";
+            foreach (gen_title_hooks($p, ["$v $A to $B = $r $Bans", "$v $A in $B = $r $Bans"], "$v $A in $B") as $t) if (mb_strlen($t) <= 60) return $t;
             return "$v $fs to $ts = $r $ts";
         }
         $A = gen_title_unit($p['from'], $cat, 2); $B = gen_title_unit($p['to'], $cat, 2);
         $one = gen_plain($C['one']); $oneU = gen_is_word_unit($p['to']) ? gen_title_unit($p['to'], $cat, (float) $C['one']) : $ts;
         $A1 = gen_title_unit($p['from'], $cat, 1);
-        foreach (["$A to $B Converter — 1 $A1 = $one $oneU", "$A to $B — 1 $A1 = $one $oneU", "$A to $B Converter"] as $t) if (mb_strlen($t) <= 68) return $t;
+        foreach (["$A to $B Converter — 1 $A1 = $one $oneU", "$A to $B — 1 $A1 = $one $oneU", "$A to $B Converter"] as $t) if (mb_strlen($t) <= 60) return $t;
         return "$A to $B Converter";
     }
     if ($p['value'] !== null) {
         $v = gen_plain($p['value']); $r = gen_title_num(gen_convert($p['cat'], $p['value'], $p['from'], $p['to']));
         $c = gen_title_hooks($p, ["$v $fN to $tN = $r $ts", "$v $fs to $ts = $r $ts"], "$v $fs in $ts");
-        foreach ($c as $t) if (mb_strlen($t) <= 65) return $t;
+        foreach ($c as $t) if (mb_strlen($t) <= 60) return $t;
         return "$v $fs to $ts = $r $ts";
     }
     $one = gen_plain($C['one']);
@@ -442,8 +443,8 @@ function gen_seo_title(array $p, array $C): string {
     if ($same) { $fN = $C['fN']; $tN = $C['tN']; }   // "Megabit/second to Megabyte/second (Mbps to MB/s)"
     $cands = $p['cat'] === 'temperature'
         ? ["$fN to $tN ($fs to $ts) — Formula & Converter", "$fN to $tN ($fs to $ts) Converter"]
-        : ["$fN to $tN ($fs to $ts) — 1 $fN = $one $ts | Converter", "$fN to $tN ($fs to $ts) — 1 $fN = $one $ts", "$fN to $tN ($fs to $ts) — 1 $fs = $one $ts", "$fN to $tN ($fs to $ts) Converter"];
-    foreach ($cands as $t) if (mb_strlen($t) <= 68) return $t;
+        : ["$fN to $tN ($fs to $ts) — 1 $fN = $one $ts | Converter", "$fN to $tN ($fs to $ts) — 1 $fN = $one $ts", "$fN to $tN ($fs to $ts) — 1 $fs = $one $ts", "$fN to $tN ($fs to $ts) Converter", "$fN to $tN Converter"];
+    foreach ($cands as $t) if (mb_strlen($t) <= 60) return $t;
     return end($cands);
 }
 
@@ -511,6 +512,5 @@ function gen_sitemap_convert_urls(): array {
 
 /** Date the converter content last changed (sitemap lastmod). */
 function gen_convert_lastmod(): string {
-    $files = [__FILE__, __DIR__ . '/convert_units_info.php', __DIR__ . '/generated_tools.php', dirname(__DIR__) . '/convert.php'];
-    return date('Y-m-d', max(array_map(fn($f) => (int) @filemtime($f), $files)));
+    return KT_CONVERT_UPDATED;
 }

@@ -310,7 +310,7 @@ HTML,
 </ul>
 
 <h2>Which disk to buy</h2>
-<p>Choose a <b>surveillance-grade</b> hard disk made for 24×7 writing, not a desktop disk. Check how many disks your DVR/NVR supports and its maximum size per bay. For a shop or home with four cameras, 1–2 TB is usually right; for eight cameras, plan 2–4 TB; for 16 cameras, 4 TB or more. Compare prices per day of recording with our <a href="{$S}/tool/cctv-hdd-cost-calculator">CCTV hard disk cost calculator</a>, and if you want a fixed number of days, the <a href="{$S}/tool/reverse-storage-calculator">reverse storage calculator</a> tells you the disk size you need.</p>
+<p>Choose a <b>surveillance-grade</b> hard disk made for 24×7 writing, not a desktop disk. Check how many disks your DVR/NVR supports and its maximum size per bay. For a shop or home with four cameras, 1–2 TB is usually right; for eight cameras, plan 2–4 TB; for 16 cameras, 4 TB or more. Compare prices per day of recording with our <a href="{$S}/tool/cctv-hdd-cost-calculator">CCTV hard disk cost calculator</a>, and if you already have a disk, the <a href="{$S}/tool/reverse-storage-calculator">reverse storage calculator</a> tells you how many days it will hold.</p>
 
 <h2>A quick way to estimate it yourself</h2>
 <p>If you remember just one number, make it this: <b>one 2 MP camera on H.265 uses roughly 16 GB a day</b>. Multiply by the number of cameras and by the days you want to keep, and add about 10% for safety. For four cameras and 30 days: 16 × 4 × 30 = 1,920 GB, plus 10% ≈ 2.1 TB — so a 2 TB disk is slightly short and many installers would fit 3 TB or 4 TB. For 4 MP cameras use 27 GB a day instead. Shops and offices that need footage for insurance or police complaints usually keep at least 15–30 days; homes often manage with 7–15 days. When you buy a recorder, check that it can hold the disk size this calculation gives you.</p>
@@ -356,7 +356,7 @@ HTML,
 <p>The merge runs inside your browser, so your Aadhaar, PAN and marksheets are not uploaded to any server. Tip: name the files 1, 2, 3… before selecting them, and most phones will keep that order automatically.</p>
 
 <h2>Step 3: Bring it under the size limit</h2>
-<p>Scanned pages are big. If the merged file is larger than the limit, open <a href="{$S}/tool/pdf-compress">compress PDF</a> and choose a stronger setting until it fits. A clear A4 scan at about 150–200 DPI is readable and small. If one page is the problem (a huge photo), compress that image first with the <a href="{$S}/tool/image-compressor">image compressor</a> and merge again.</p>
+<p>Scanned pages are big. If the merged file is larger than the limit, open <a href="{$S}/tool/pdf-compress">compress PDF</a> and choose Under 100 KB, 200 KB, 500 KB or 1 MB. A clear A4 scan at about 150–200 DPI is readable and small. If one page is the problem (a huge photo), compress that image first with the <a href="{$S}/tool/image-compressor">image compressor</a> and merge again.</p>
 <p>Many forms also ask for a separate <b>photo and signature</b> of a fixed size, such as 20–50 KB. Use the <a href="{$S}/tool/photo-kb-resizer">photo KB resizer</a> for the exact size and the <a href="{$S}/tool/signature-cleaner">signature cleaner</a> to make a scanned signature crisp on a white background.</p>
 
 <h2>Step 4: Check before you upload</h2>

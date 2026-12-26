@@ -25,7 +25,7 @@ if ($run) {
 }
 function csrf_verify_or_redirect() {
     kt_session_start();
-    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); }
+    if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); }
 }
 ?><!DOCTYPE html><html lang="gu"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

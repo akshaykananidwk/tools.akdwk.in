@@ -4,6 +4,7 @@ require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/csrf.php';
 require_once __DIR__ . '/includes/ratelimit.php';
 require_once __DIR__ . '/includes/captcha.php';
+kt_session_start();   // the form needs a CSRF token
 
 if (is_logged_in()) redirect(SITE_URL . '/dashboard.php');
 $err = '';
@@ -34,9 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 function kt_safe_next(string $next): string {
     return (preg_match('#^/(?![/\\\\])[^\s]*$#', $next) ? SITE_URL . $next : SITE_URL . '/dashboard.php');
 }
-function csrf_verify_page() { kt_session_start(); if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(419); exit('CSRF'); } }
+function csrf_verify_page() { kt_session_start(); if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(403); exit('CSRF'); } }
 
-$page_title = t('login') . ' — ' . brand_name();
+$page_title = 'Log In to Your Krishna Tools Account';
+$page_desc = 'Log in to your Krishna Tools account. Every tool also works free without logging in.';
+$page_robots = 'noindex, follow';
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="max-w-md mx-auto mt-8">

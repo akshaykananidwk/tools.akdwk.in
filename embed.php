@@ -6,8 +6,6 @@
  */
 require_once __DIR__ . '/includes/bootstrap.php';
 require_once __DIR__ . '/includes/tool_wrapper.php';
-require_once __DIR__ . '/includes/csrf.php';
-kt_session_start();
 
 $slug = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['slug'] ?? ''));
 $tool = $slug !== '' ? kt_tool($slug) : null;
@@ -16,6 +14,7 @@ if (!$tool || ($db && (int) $db['is_active'] === 0)) { http_response_code(404); 
 $tool['db_id'] = $db['id'] ?? 0;
 
 header('Content-Security-Policy: frame-ancestors *');
+header('Cache-Control: public, max-age=300');
 header('X-Robots-Tag: noindex, follow');
 $access = tool_access($tool);
 $name = loc($tool, 'name');
@@ -34,7 +33,7 @@ foreach (['css/krishna.css', 'css/tailwind.css'] as $f) { $p = __DIR__ . '/asset
 <link rel="stylesheet" href="<?= SITE_URL ?>/assets/fonts/fonts.css?v=<?= asset_ver() ?>">
 <style><?= $css ?>body{background:transparent}.kt-embed{max-width:900px;margin:0 auto;padding:12px}</style>
 <script src="<?= SITE_URL ?>/assets/js/icons.js?v=<?= asset_ver() ?>" defer></script>
-<script>window.KT = { url: <?= json_encode(SITE_URL) ?>, lang: 'en', csrf: <?= json_encode(csrf_token()) ?>, loggedIn: false, ver: <?= json_encode(asset_ver()) ?>, embed: true };</script>
+<script>window.KT = { url: <?= json_encode(SITE_URL) ?>, lang: 'en', csrf: '', loggedIn: false, ver: <?= json_encode(asset_ver()) ?>, embed: true };</script>
 </head>
 <body>
 <div class="kt-embed">

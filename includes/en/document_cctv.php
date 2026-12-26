@@ -216,12 +216,13 @@ return [
     'cctv-storage-calculator' => [
         'guide' => [
             'Enter the number of cameras and their resolution.',
-            'Set the bitrate or frame rate and codec (H.264 or H.265).',
+            'Choose the codec (H.264 or H.265) and frame rate. If you know the bitrate set in the DVR/NVR, type it for an exact answer.',
             'Enter the retention period in days and recording hours per day.',
             'Read the estimated total HDD size and pick the next standard drive.',
         ],
         'faq' => [
-            ['How much hard disk do I need for a CCTV system?', 'It depends on camera count, resolution, bitrate, hours recorded per day, and retention days. Enter those values and the calculator estimates the total HDD size; always round up to the next standard drive.'],
+            ['How much hard disk do I need for a CCTV system?', 'It depends on the number of cameras, resolution, codec and recording hours. As a planning figure, one 2 MP camera recording 24 hours on H.265 at about 1.5 Mbps uses about 16 GB a day, so four such cameras use about 65 GB a day, or roughly 14 days on a 1 TB disk. Check the bitrate set in your DVR or NVR for exact numbers.'],
+            ['Is this calculator free?', 'Yes. It is free, with no daily limit and no login.'],
             ['Does H.265 reduce CCTV storage compared to H.264?', 'Yes, H.265 (HEVC) roughly halves the storage of H.264 at the same quality, so choosing it can nearly double your retention on the same disk.'],
             ['Are CCTV storage results exact?', 'No, they are estimates. Real usage varies with scene motion and bitrate mode, so add roughly 10 to 20 percent headroom when buying the drive.'],
         ],

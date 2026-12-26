@@ -56,7 +56,7 @@ function kt_convert_widget(array $o): void {
         </div>
       </div>
       <div class="mt-4 p-4 rounded-xl text-center" style="background:linear-gradient(135deg,rgba(30,58,138,.08),rgba(5,150,105,.08))">
-        <div class="text-2xl font-extrabold gc-result" style="color:var(--peacock-teal)"><?= gen_fmt((float) $o['val']) ?> <?= e($units[$o['from']]['s']) ?> = <?= gen_fmt($answer) ?> <?= e($units[$o['to']]['s']) ?></div>
+        <div class="text-2xl font-extrabold gc-result" role="status" aria-live="polite" style="color:var(--peacock-teal)"><?= gen_fmt((float) $o['val']) ?> <?= e($units[$o['from']]['s']) ?> = <?= gen_fmt($answer) ?> <?= e($units[$o['to']]['s']) ?></div>
       </div>
       <div class="flex flex-wrap gap-2 mt-4">
         <button class="btn btn-ghost text-sm gc-copy"><i data-lucide="copy" class="w-4 h-4"></i> Copy</button>
@@ -87,8 +87,12 @@ function kt_convert_widget(array $o): void {
     if (!isFinite(n)) return '—';
     if (n === 0) return '0';
     const a = Math.abs(n);
-    if (a >= 1e15 || (a < 1e-6)) return n.toExponential(6).replace(/\.?0+e/, 'e');
-    const d = a >= 100 ? 2 : a >= 1 ? 4 : 8;
+    // Same rules as gen_fmt() / gen_sci() in PHP: 1.057 × 10⁻¹⁶, never 1.057e-16.
+    if (a >= 1e15 || a < 1e-9) {
+      const [m, x] = n.toExponential(4).split('e'), mm = m.replace(/\.?0+$/, '');
+      return (mm === '1' ? '' : mm + ' × ') + '10' + String(+x).replace(/./g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c] || '⁻');
+    }
+    const d = a >= 100 ? 2 : a >= 1 ? 4 : Math.max(8, 5 - Math.floor(Math.log10(a)));
     return parseFloat(n.toFixed(d)).toLocaleString('en-US', { maximumFractionDigits: d });
   }
   let last = '';
