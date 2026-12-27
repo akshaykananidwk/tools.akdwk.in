@@ -84,7 +84,7 @@ function gen_units_info(): array {
         'gallon-uk' => ['about' => 'An imperial (UK) gallon is about 4.546 liters, larger than the US gallon.', 'use' => 'older UK fuel figures and some Commonwealth countries', 'ex' => [1, 5, 50]],
         'quart' => ['about' => 'A US quart is a quarter of a US gallon, about 0.946 liters.', 'use' => 'engine oil cans and US recipes', 'ex' => [1, 4, 12]],
         'pint' => ['about' => 'A US pint is half a quart, about 473 milliliters.', 'use' => 'milk, ice cream and drinks in the USA', 'ex' => [1, 2, 8]],
-        'cup' => ['about' => 'A metric cup is 240 milliliters here (the US legal cup).', 'use' => 'baking and cooking recipes', 'ex' => [0.5, 2, 6]],
+        'cup' => ['about' => 'A US cup is 236.59 milliliters: 16 tablespoons, or half a US pint. Food labels round it to 240 ml, and a metric cup is 250 ml.', 'use' => 'baking and cooking recipes', 'ex' => [0.5, 2, 6]],
         'fluid-ounce' => ['about' => 'A US fluid ounce (fl oz) is about 29.57 milliliters.', 'use' => 'drink bottles, baby feeding bottles and cosmetics labels', 'ex' => [8, 16, 64]],
         'tablespoon' => ['about' => 'A tablespoon (tbsp) is about 14.79 milliliters, three teaspoons.', 'use' => 'recipes and home medicine doses', 'ex' => [1, 3, 10]],
         'teaspoon' => ['about' => 'A teaspoon (tsp) is about 4.93 milliliters.', 'use' => 'recipes and syrup doses (5 ml spoon)', 'ex' => [1, 2, 6]],

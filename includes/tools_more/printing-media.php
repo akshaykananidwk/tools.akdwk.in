@@ -1119,8 +1119,8 @@ return [
      ]],
 
     ['slug' => 'news-anchor-outro-script', 'cat' => 'media', 'type' => 'text', 'icon' => 'mic-off',
-     'en' => 'News Bulletin Closing / Outro Script', 'gu' => 'ન્યૂઝ બુલેટિન સમાપન / આઉટ્રો સ્ક્રિપ્ટ',
-     'de' => 'Closing lines for news bulletins and YouTube news videos that thank viewers and ask them to subscribe and share news tips.',
+     'en' => 'News Anchor Ending Script (Closing Lines)', 'gu' => 'ન્યૂઝ બુલેટિન સમાપન / આઉટ્રો સ્ક્રિપ્ટ',
+     'de' => 'Ready closing lines for a news anchor: TV bulletin, YouTube news and school assembly. Add your name and channel, then copy.',
      'dg' => 'દર્શકોનો આભાર માનતી અને સબ્સ્ક્રાઇબ કરવા તથા સમાચાર મોકલવા કહેતી ન્યૂઝ બુલેટિન અને YouTube ન્યૂઝ વિડિયોની સમાપન લાઇનો.',
      'in' => [
        ['k' => 'channel', 'en' => 'Channel / page name', 'gu' => 'ચેનલ / પેજનું નામ', 'v' => 'Apna Samachar', 't' => 'text'],

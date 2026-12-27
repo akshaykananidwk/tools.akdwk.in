@@ -338,13 +338,99 @@ function gen_page_content(array $p): array {
     };
 
     return [
-        'answer' => $answer, 'quick' => $quickText, 'others' => $others, 'vs' => $vs, 'what_from' => $what($fN), 'what_to' => $what($tN), 'answer_sub' => $answerSub, 'intro' => $intro, 'formula' => $formula, 'formula_text' => $fm['text'],
+        'answer' => $answer, 'extra' => gen_value_extra($p)['line'] ?? '', 'quick' => $quickText, 'others' => $others, 'vs' => $vs, 'what_from' => $what($fN), 'what_to' => $what($tN), 'answer_sub' => $answerSub, 'intro' => $intro, 'formula' => $formula, 'formula_text' => $fm['text'],
         'examples' => $examples, 'ex_intro' => $exIntro,
         'about_from' => $fi['about'], 'about_to' => $ti['about'], 'where' => $where, 'reverse' => $reverse,
         'compare' => $cmp, 'tip' => $cinfo['tip'], 'faq' => $faq,
         'fs' => $fs, 'ts' => $ts, 'fP' => $fP, 'tP' => $tP, 'fN' => $fN, 'tN' => $tN, 'one' => $one, 'back' => $back,
         'table' => gen_table_values($value, $cat, $from),
     ];
+}
+
+/**
+ * The part of the answer Google's own converter box does not show, for the number pages with the most
+ * searches and the fewest clicks (Search Console, 27 Dec 2026: kg to lbs, °F to °C, mm to inch, cm to feet,
+ * ml to cups and g to oz had 105,000 views and 6 clicks in one day).
+ * ['hook' => short text for the title, 'line' => one sentence for the page and the description] or null.
+ */
+function gen_value_extra(array $p): ?array {
+    if ($p['value'] === null) return null;
+    $v = (float) $p['value']; $vs = gen_plain($v);
+    // 50.7 lb → [50, 11.3]; rounding never gives "50 lb 16 oz".
+    $split = function (float $x, int $per): array { $t = round($x * $per, 1); $w = floor($t / $per + 1e-9); return [(int) $w, round($t - $w * $per, 1)]; };
+    switch ($p['from'] . '>' . $p['to']) {
+    case 'kilogram>pound':
+        if ($v < 0.5 || $v > 1000) return null;
+        [$lb, $oz] = $split($v * 2.2046226218, 16);
+        $txt = number_format($lb) . ' lb' . ($oz > 0 ? " $oz oz" : '');
+        if (abs($v - 23) < 1e-9) return ['hook' => 'Airline Bag Limit', 'line' => "23 kg is $txt. It is the usual checked-bag limit in economy class, printed as 50 lb on many tickets; check your own airline."];
+        if (abs($v - 32) < 1e-9) return ['hook' => 'Airline Bag Limit', 'line' => "32 kg is $txt. It is the heaviest single bag most airlines accept, printed as 70 lb."];
+        $line = "$vs kg is $txt in pounds and ounces";
+        if ($v >= 30 && $v <= 250) { [$st, $l] = $split($v * 2.2046226218 / 14, 14); $line .= ", or $st stone $l lb"; }
+        return ['hook' => $txt, 'line' => $line . '.'];
+    case 'gram>ounce':
+        if ($v < 454 || $v > 20000) return null;
+        [$lb, $oz] = $split($v / 453.59237, 16);
+        return ['hook' => "$lb lb" . ($oz > 0 ? " $oz oz" : ''), 'line' => "$vs g is $lb lb" . ($oz > 0 ? " $oz oz" : '') . ' in pounds and ounces.'];
+    case 'centimeter>foot':
+        if ($v < 31 || $v > 1000) return null;
+        [$ft, $in] = $split($v / 30.48, 12);
+        return ['hook' => "$ft ft $in in", 'line' => "$vs cm is $ft feet $in inches, the way height is written."];
+    case 'millimeter>inch':
+        if ($v < 5 || $v > 1000) return null;
+        $den = $v < 20 ? 32 : 16; $n = (int) round($v / 25.4 * $den); if ($n < 1) return null;
+        $w = intdiv($n, $den); $r = $n % $den; $d = $den;
+        while ($r && $r % 2 === 0) { $r = intdiv($r, 2); $d = intdiv($d, 2); }
+        $f = trim(($w ? $w : '') . ($r ? " $r/$d" : ''));
+        $mm = $n / $den * 25.4; $exact = abs($mm - $v) < 0.005;
+        return ['hook' => ($exact ? '' : '≈ ') . "$f in", 'line' => "On a tape measure or drill set, $vs mm is " . ($exact ? 'exactly' : 'closest to') . " $f inch" . ($exact ? '.' : ' (' . round($mm, 1) . ' mm).')];
+    case 'milliliter>cup':
+        if ($v < 15 || $v > 5000) return null;
+        $tb = (int) round($v / 14.78676); $c = intdiv($tb, 16); $t = $tb % 16;
+        $f = trim(($c ? $c . ' cup' . ($c > 1 ? 's' : '') : '') . ($c && $t ? ' + ' : '') . ($t ? "$t tbsp" : ''));
+        return ['hook' => "≈ $f", 'line' => "In US measuring cups, $vs ml is about $f. With a 250 ml metric cup it is " . gen_plain(round($v / 250, 2)) . ' cups.'];
+    case 'fahrenheit>celsius':
+        if ($v >= 250 && $v <= 500) { $c = ($v - 32) / 1.8; return ['hook' => 'Oven Setting', 'line' => "For baking, set a normal oven to about " . round($c / 5) * 5 . " °C, or a fan oven to about " . (round($c / 5) * 5 - 20) . ' °C.']; }
+        if ($v >= 100.4 && $v <= 108) return ['hook' => 'Fever', 'line' => "As a body temperature, $vs °F is a fever: doctors usually count 100.4 °F (38 °C) or more as fever."];
+        if ($v >= 97 && $v <= 99) return ['hook' => 'Normal Body Temperature', 'line' => "As a body temperature, $vs °F is in the normal range for most adults."];
+        if ($v < -40 || $v > 120) return null;
+        foreach ([[32, 'Freezing', 'freezing weather: water turns to ice, so wear a heavy coat, gloves and a hat'], [50, 'Cold Weather', 'cold weather: wear a warm coat'],
+            [60, 'Cool Weather', 'cool weather: a jacket or sweater is enough'], [68, 'Mild Weather', 'mild weather: long sleeves or a light layer'],
+            [77, 'Room Temperature', 'comfortable, about normal room temperature'], [86, 'Warm Weather', 'warm weather: T-shirt and shorts'],
+            [96, 'Hot Weather', 'hot weather: drink water often and stay in the shade'], [121, 'Extreme Heat', 'extreme heat: avoid hard work outdoors']] as [$max, $hook, $say])
+            if ($v < $max || ($max === 32 && $v == 32.0)) return ['hook' => $hook, 'line' => "As an air temperature, $vs °F is $say."];
+    }
+    return null;
+}
+
+/**
+ * Calculators that go with a converter page, for the side box: [[slug, label], …]. A person who converts
+ * quintals usually wants the mandi amount next; one who converts kg to lbs wants BMI or a bag weight.
+ */
+function gen_next_tools(string $cat, string $from, string $to): array {
+    $is = fn(string ...$u) => in_array($from, $u, true) || in_array($to, $u, true);
+    if ($is('quintal', 'maund')) $t = ['apmc-mandi-net-amount-calculator', 'grain-moisture-weight-loss-calculator', 'crop-yield-income-calculator', 'cost-of-cultivation-profit-calculator'];
+    elseif ($is('tola', 'carat')) $t = ['gold-karat-price-calculator', 'gold-jewellery-price-calculator', 'gold-loan-calculator'];
+    elseif ($is('bigha', 'guntha', 'acre', 'hectare')) $t = ['land-area-acre-hectare-guntha-vigha-converter', 'land-price-per-vigha-acre-calculator', 'property-price-per-sq-ft-calculator', 'seed-rate-calculator'];
+    else $t = [
+        'weight' => ['bmi-calculator', 'ideal-body-weight-calculator', 'daily-protein-requirement-calculator', 'cups-to-grams-converter'],
+        'length' => ['floor-tile-calculator', 'steps-to-km-calories-calculator', 'screen-ppi-calculator', 'bmi-calculator'],
+        'temperature' => ['cups-to-grams-converter', 'recipe-scaling-calculator', 'daily-water-intake-calculator'],
+        'volume' => ['cups-to-grams-converter', 'recipe-scaling-calculator', 'daily-water-intake-calculator', 'rectangular-water-tank-capacity-calculator'],
+        'time' => ['days-calculator', 'date-add-subtract', 'age-calculator', 'exam-countdown-days-calculator'],
+        'area' => ['property-price-per-sq-ft-calculator', 'floor-tile-calculator', 'wall-paint-quantity-calculator', 'plaster-material-calculator'],
+        'digital' => ['file-transfer-time', 'download-time-calculator', 'hdd-real-capacity', 'cctv-storage-calculator'],
+        'data-rate' => ['internet-speed-test', 'download-time-calculator', 'cctv-bandwidth-calculator'],
+        'speed' => ['trip-fuel-cost-calculator', 'steps-to-km-calories-calculator', 'road-trip-budget-calculator'],
+        'energy' => ['tdee-daily-calorie-calculator', 'calories-burned-calculator', 'steps-to-km-calories-calculator'],
+        'power' => ['water-pump-hp-calculator', 'ups-backup-time', 'irrigation-pump-hp-calculator'],
+        'fuel' => ['vehicle-mileage-calculator-odometer', 'trip-fuel-cost-calculator', 'petrol-litres-for-amount-calculator', 'fuel-amount-for-litres-calculator'],
+        'number' => ['number-to-words-converter', 'gujarati-hindi-number-converter', 'emi-calculator'],
+        'pressure' => ['water-pump-hp-calculator', 'blood-pressure-category-checker'],
+    ][$cat] ?? [];
+    $out = [];
+    foreach ($t as $s) if ($x = kt_tool($s)) $out[] = [$s, preg_replace('/\s*\(.*$/', '', $x['name_en'])];
+    return $out;
 }
 
 /** Plain number for titles/meta (no thousands commas — matches what people type: "3000 kg"). */
@@ -462,6 +548,7 @@ function gen_title_hooks(array $p, array $bases, string $inForm): array {
     foreach ($bases as $b) {
         if ($p['from'] === 'tola') $out[] = "$b | " . gen_plain((float) $p['value']) . ' Tola Kitne ' . ($p['to'] === 'gram' ? 'Gram' : ucfirst(gen_short($p['to'], $p['cat'])));
         if ($isIndia) $out[] = "$b | $inForm";
+        elseif ($x = gen_value_extra($p)) $out[] = "$b ({$x['hook']})";
         else { $out[] = "$b (Chart & Formula)"; $out[] = "$b (+ Chart)"; }
     }
     return array_merge($out, $bases);
@@ -474,6 +561,7 @@ function gen_seo_desc(array $p, array $C): string {
     if ($p['value'] !== null) {
         $v = gen_plain($p['value']); $r = gen_plain(gen_convert($p['cat'], $p['value'], $p['from'], $p['to']));
         if (($sp = gen_time_split($p)) !== '') return "$v {$C['fP']} = $sp ($r " . $C['tP'] . "). See how it is worked out, a full {$C['fN']} to {$C['tN']} chart and nearby values. Free, no sign-up.";
+        if ($x = gen_value_extra($p)) { $d = "$v $fs = $r $ts. {$x['line']}"; return mb_strlen("$d Chart, formula and nearby values.") <= 158 ? "$d Chart, formula and nearby values." : $d; }
         $d = "$v $fs = $r $ts. Formula: $f. See the $fs to $ts chart, worked steps and nearby values — free, no sign-up.";
     } elseif ($p['cat'] === 'temperature') {
         $d = "Convert $fs to $ts with the formula $f. 37 $fs = " . gen_plain(gen_convert('temperature', 37, $p['from'], $p['to'])) . " $ts. Solved examples and a full table. Free, instant.";

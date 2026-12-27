@@ -56,7 +56,7 @@ function gen_unit_categories(): array {
             'cubic-meter' => [1000, 'Cubic Meter', 'm³'], 'cubic-centimeter' => [0.001, 'Cubic Centimeter', 'cm³'],
             'gallon-us' => [3.785411784, 'US Gallon', 'gal'], 'gallon-uk' => [4.54609, 'UK Gallon', 'gal'],
             'quart' => [0.946352946, 'Quart', 'qt'], 'pint' => [0.473176473, 'Pint', 'pt'],
-            'cup' => [0.24, 'Cup', 'cup'], 'fluid-ounce' => [0.0295735296, 'Fluid Ounce', 'fl oz'],
+            'cup' => [0.2365882365, 'Cup', 'cup'], 'fluid-ounce' => [0.0295735296, 'Fluid Ounce', 'fl oz'],
             'tablespoon' => [0.0147868, 'Tablespoon', 'tbsp'], 'teaspoon' => [0.00492892, 'Teaspoon', 'tsp'],
             'cubic-foot' => [28.316846592, 'Cubic Foot', 'ft³'], 'cubic-inch' => [0.016387064, 'Cubic Inch', 'in³'],
             'barrel' => [158.987294928, 'Barrel', 'bbl'],

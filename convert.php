@@ -124,6 +124,7 @@ require __DIR__ . '/includes/header.php';
       </div>
       <div class="mt-4 p-4 rounded-xl text-center" style="background:linear-gradient(135deg,rgba(30,58,138,.08),rgba(5,150,105,.08))">
         <p class="text-3xl md:text-4xl font-extrabold leading-tight" style="color:var(--peacock-teal)"><?= e($C['answer']) ?></p>
+        <?php if ($C['extra'] !== ''): ?><p class="mt-2 font-semibold"><?= e($C['extra']) ?></p><?php endif; ?>
         <p class="mt-2 text-sm opacity-80"><?= e($C['answer_sub']) ?></p>
       </div>
       <?php foreach ($regionNotes as $rn): ?><p class="mt-3 text-sm p-2 rounded-lg" style="background:rgba(245,158,11,.10)">📍 <?= e($rn) ?></p><?php endforeach; ?>
@@ -267,6 +268,14 @@ require __DIR__ . '/includes/header.php';
 
   <!-- Related conversions -->
   <aside>
+    <?php if ($next = gen_next_tools($cat, $from, $to)): ?>
+    <div class="kt-card p-5 mb-5">
+      <h2 class="font-bold mb-3">Useful calculators</h2>
+      <div class="space-y-2 text-sm">
+        <?php foreach ($next as [$ns, $nn]): ?><a href="<?= SITE_URL ?>/tool/<?= e($ns) ?>" class="block p-2 rounded-lg hover:bg-[color:var(--gold)]/10"><?= e($nn) ?></a><?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
     <div class="kt-card p-5 sticky top-20">
       <h2 class="font-bold mb-3">Related conversions</h2>
       <div class="space-y-2 text-sm">

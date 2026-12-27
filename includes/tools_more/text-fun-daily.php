@@ -165,11 +165,11 @@ return [
      'out' => [['en' => 'Translation', 'f' => $morseOut, 'big' => 1]]],
 
     ['slug' => 'gujarati-hindi-number-converter', 'cat' => $txt, 'type' => 'calc', 'icon' => 'languages',
-     'en' => 'Gujarati & Hindi Numerals Converter (English Digits to Gujarati / Devanagari)',
-     'de' => 'Convert English digits to Gujarati or Hindi (Devanagari) numerals and back — for invitations, bills and documents.',
+     'en' => 'English to Gujarati Numbers Converter (Hindi Numbers Too)',
+     'de' => 'Change 0–9 into Gujarati or Hindi numbers and back, with a 1 to 100 chart to copy for invitations, bills and school work.',
      'kw' => ['gujarati numbers', 'gujarati number converter', 'english to gujarati numbers', 'hindi numbers converter', 'gujarati ank', '1 to 100 in gujarati'],
      'in' => [['k' => 't', 'en' => 'Text with numbers', 'v' => 'Mobile 9876543210, Date 15-08-2026', 't' => 'textarea', 'full' => 1],
-              ['k' => 'to', 'en' => 'Convert digits to', 'v' => 3, 'opts' => [[1, 'Gujarati numerals'], [2, 'Hindi / Devanagari numerals'], [3, 'English digits (0123)']]]],
+              ['k' => 'to', 'en' => 'Convert digits to', 'v' => 1, 'opts' => [[1, 'Gujarati numerals'], [2, 'Hindi / Devanagari numerals'], [3, 'English digits (0123)']]]],
      'out' => [['en' => 'Converted text', 'f' => $digits, 'big' => 1]]],
 
     ['slug' => 'emoji-copy-paste', 'cat' => $txt, 'type' => 'app', 'kind' => 'emoji', 'icon' => 'smile',
