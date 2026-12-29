@@ -197,6 +197,49 @@ function kt_rep_breakdown(string $a, string $b, bool $fresh = false): array {
     return $out + ['paths' => [], 'land' => [], 'src' => [], 'dev' => [], 'geo' => [], 'hours' => array_fill(0, 24, 0), 'wd' => array_fill(0, 7, 0)];
 }
 
+/** Hour by hour for $a..$b (every hour is listed, also the empty ones, up to now): [[day, hour, visitors, views, views from Google, converter views, tool views, tool uses], …] */
+function kt_rep_hourly(string $a, string $b): array {
+    $a = max($a, kt_rep_first_day() ?: $a);
+    $got = [];
+    foreach (all("SELECT DATE(created_at) d, HOUR(created_at) h, COUNT(DISTINCT vid) vis, SUM(kind='view') v, SUM(kind='view' AND " . KT_REP_GOOGLE . ") g,
+                         SUM(kind='view' AND path LIKE '/convert/%') c, SUM(kind='view' AND path LIKE '/tool/%') t, SUM(kind='use') u
+                  FROM " . tbl('page_views') . " WHERE created_at BETWEEN :a AND :b GROUP BY DATE(created_at), HOUR(created_at)", [':a' => "$a 00:00:00", ':b' => "$b 23:59:59"]) as $r)
+        $got[$r['d']][(int) $r['h']] = [(int) $r['vis'], (int) $r['v'], (int) $r['g'], (int) $r['c'], (int) $r['t'], (int) $r['u']];
+    $out = []; $now = date('Y-m-d H');
+    for ($d = $a; $d <= $b; $d = date('Y-m-d', strtotime("$d +1 day")))
+        for ($h = 0; $h < 24; $h++) {
+            if (sprintf('%s %02d', $d, $h) > $now) break 2;
+            $out[] = array_merge([$d, sprintf('%02d:00', $h)], $got[$d][$h] ?? [0, 0, 0, 0, 0, 0]);
+        }
+    return $out;
+}
+
+/** One CSV file as text (with a BOM, so Excel shows Gujarati and ₹ correctly). */
+function kt_rep_csv(array $head, array $rows): string {
+    $o = fopen('php://temp', 'w+'); fwrite($o, "\xEF\xBB\xBF"); fputcsv($o, $head, ',', '"', '\\');
+    // A cell that starts with = + - @ would run as a formula in Excel (search words are typed by visitors): keep it as text.
+    foreach ($rows as $r) { unset($r['slug']); fputcsv($o, array_map(fn($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v, array_values($r)), ',', '"', '\\'); }
+    rewind($o); $s = (string) stream_get_contents($o); fclose($o);
+    return $s;
+}
+
+/** Send [file name => content] as one ZIP download. Returns an error text when it cannot be made; does not return on success. */
+function kt_rep_send_zip(string $name, array $files): string {
+    if (!class_exists('ZipArchive')) return 'The PHP "zip" extension is off on this server, so the ZIP could not be made. Turn it on in cPanel → Select PHP Version → Extensions.';
+    $tmp = tempnam(sys_get_temp_dir(), 'ktrep');
+    $z = new ZipArchive();
+    if (!$tmp || $z->open($tmp, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) return 'The ZIP file could not be made. Please try again.';
+    foreach ($files as $f => $c) $z->addFromString($f, $c);
+    if (!$z->close()) { @unlink($tmp); return 'The ZIP file could not be made. Please try again.'; }
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: application/zip');
+    header('Content-Disposition: attachment; filename="' . $name . '"');
+    header('Content-Length: ' . filesize($tmp));
+    header('Cache-Control: no-store');
+    readfile($tmp); @unlink($tmp);
+    exit;
+}
+
 /* ---------------------------------------------------------------- tables built from a breakdown */
 
 /** What kind of page a path is, and the key to group it under. */

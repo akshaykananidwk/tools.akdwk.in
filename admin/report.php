@@ -150,10 +150,46 @@ if (isset($_GET['csv'], $T[$_GET['csv']])) {
     [$h, $rows] = $T[$_GET['csv']];
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="krishna-tools-' . $_GET['csv'] . '-' . $from . '-to-' . $to . '.csv"');
-    $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF"); fputcsv($o, $h);
-    // A cell that starts with = + - @ would run as a formula in Excel (search words are typed by visitors): keep it as text.
-    foreach ($rows as $r) { unset($r['slug']); fputcsv($o, array_map(fn($v) => is_string($v) && preg_match('/^[=+\-@\t\r]/', $v) ? "'" . $v : $v, array_values($r))); }
+    echo kt_rep_csv($h, $rows);
     exit;
+}
+
+/* ---------- Export: everything on this page for the chosen dates, in one ZIP ---------- */
+if (($_GET['export'] ?? '') === 'zip') {
+    $two = fn(array $now, array $before) => array_map(fn($k, $v) => [$k === '' ? 'Unknown' : (string) $k, $v, $before[$k] ?? 0], array_keys($now), $now);
+    $sumRows = [];
+    foreach (['visitors' => 'Visitors', 'visits' => 'Visits', 'views' => 'Page views', 'uses' => 'Tool uses', 'google' => 'Visits from Google', 'new' => 'New visitors', 'signups' => 'Sign-ups', 'orders' => 'Paid orders', 'revenue' => 'Revenue (₹)'] as $k => $l)
+        $sumRows[] = [$l, $cur[$k], $prev[$k], $prev[$k] > 0 ? $pct($cur[$k], $prev[$k]) : ''];
+    $kinds = []; foreach ($tb['kinds'] as $k => $r) $kinds[] = [$k, $r[0], $r[1], $r[2], $r[3], $tbp['kinds'][$k][0] ?? 0];
+    $hourHead = ['Day', 'Hour', 'Visitors', 'Page views', 'Page views from Google', 'Converter page views', 'Tool page views', 'Tool uses'];
+    $csv = [
+        '01-summary' => [['Number', "$from to $to", "$pf to $pt (before)", 'Change %'], $sumRows],
+        '02-day-by-day' => $T['daily'],
+        '03-hour-by-hour' => [$hourHead, kt_rep_hourly($from, $to)],
+        '04-hour-by-hour-period-before' => [$hourHead, kt_rep_hourly($pf, $pt)],
+        '05-sources' => $T['sources'],
+        '06-referring-sites' => $T['sites'],
+        '07-kinds-of-page' => [['Kind of page', 'Views', 'Uses', 'Visits starting here', 'From Google', 'Views in previous period'], $kinds],
+        '08-tools' => $T['tools'],
+        '09-converters' => $T['convert'],
+        '10-categories' => $T['cats'],
+        '11-every-page' => $T['pages'],
+        '12-searched-on-this-site' => $T['search'],
+        '13-devices' => [['Device', 'Visits', 'Visits in previous period'], $two($tb['dev'], $tbp['dev'])],
+        '14-countries' => [['Country', 'Visits', 'Visits in previous period'], $two($tb['countries'], $tbp['countries'])],
+        '15-cities' => [['City', 'Visits', 'Visits in previous period'], $two($tb['cities'], $tbp['cities'])],
+        '16-our-product-cards' => [['Card', 'Shown', 'Clicks'], array_map(fn($r) => [$r['title'], (int) $r['imps'], (int) $r['clicks']], $ads)],
+        '17-all-periods' => $T['glance'],
+    ];
+    if ($T['google'][1]) $csv['18-google-searches'] = $T['google'];
+    if ($T['gpages'][1]) $csv['19-google-pages'] = $T['gpages'];
+    $gNote = $g ? "18 and 19 are from Search Console, for $gFrom to $gTo." : ($gFile ? '18 and 19 are from the last Search Console file uploaded in Admin → SEO, not for the dates above.' : 'Search Console is not connected, so there are no Google search files.');
+    $files = ['README.txt' => "Krishna Tools - Full Report\r\n\r\nPeriod: $from to $to\r\nCompared with: $pf to $pt\r\nMade on: " . date('Y-m-d H:i') . ' (' . date_default_timezone_get() . ")\r\nSite: " . SITE_URL
+        . "\r\n\r\nThe .csv files open in Excel and Google Sheets. All times are the time zone above.\r\n$gNote\r\nThis file has totals only: no names, emails, phone numbers of accounts or internet addresses.\r\n"];
+    $ups = array_filter(json_decode((string) setting('gh_update_history', '[]'), true) ?: [], 'is_array');
+    if ($ups) $files['20-site-updates.csv'] = kt_rep_csv(['When the site was updated (Admin → Update)', 'Version'], array_map(fn($x) => [(string) ($x['at'] ?? $x['date'] ?? $x['time'] ?? ''), substr((string) ($x['sha'] ?? $x['version'] ?? ''), 0, 7)], array_values($ups)));
+    foreach ($csv as $f => [$h, $r]) $files["$f.csv"] = kt_rep_csv($h, $r);
+    [$flash, $flashOk] = [kt_rep_send_zip("krishna-tools-report-$from-to-$to.zip", $files), false];
 }
 
 /* ---------- What to work on ---------- */
@@ -270,6 +306,7 @@ $n = fn($x) => number_format((float) $x);
     <label class="text-xs">From<input type="date" name="from" value="<?= e($from) ?>" min="<?= e($firstDay) ?>" max="<?= e($today) ?>" class="kt-input rp-mid"></label>
     <label class="text-xs">To<input type="date" name="to" value="<?= e($to) ?>" max="<?= e($today) ?>" class="kt-input rp-mid"></label>
     <button class="btn btn-cta rp-mid text-sm">Show</button>
+    <button class="btn btn-primary rp-mid text-sm" name="export" value="zip" title="Download everything for these dates as one ZIP file">⬇ Export ZIP</button>
   </div>
 </form>
 
