@@ -56,7 +56,7 @@ function kt_public_cache(): void {
    Change a date only when the content changes. File times are not used: every site update resets them,
    and Google stops trusting a lastmod that moves without a real change. */
 const KT_TOOLS_UPDATED   = '2026-12-26';
-const KT_CONVERT_UPDATED = '2026-12-26';
+const KT_CONVERT_UPDATED = '2026-12-29';
 const KT_PAGES_UPDATED   = '2026-12-26';
 
 /* ── The business (AK Computer) behind the website (Krishna Tools) ── */

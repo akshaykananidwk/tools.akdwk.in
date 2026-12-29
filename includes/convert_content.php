@@ -65,21 +65,9 @@ function gen_extra_pairs(): array {
         // Phase 5: Indian units with Gujarati/Hindi number pages (maund, vigha).
         'maund>kilogram', 'bigha>guntha', 'bigha>square-foot', 'bigha>acre',
     ], true);
-    // Pairs with 2,000+ impressions in Search Console (includes/gsc_pairs.php).
     require_once __DIR__ . '/gsc_pairs.php';
     $set += gen_gsc_pairs()['full'];
     return $set;
-}
-
-/**
- * Larger amounts people ask for where the site does get clicks: Indian units ("300 quintal in kg",
- * "1500 kg to quintal") and hours to days ("how many days is 720 hours").
- */
-function gen_big_values(string $from, string $to): array {
-    if (array_intersect([$from, $to], ['quintal', 'tola', 'bigha', 'guntha', 'maund']))
-        return [110, 120, 125, 130, 140, 160, 175, 180, 300, 350, 400, 450, 600, 700, 750, 800, 900, 1200, 1500, 2000, 2500, 3000, 5000, 10000];
-    if ($from . '>' . $to === 'hour>day') return [120, 125, 130, 140, 144, 160, 168, 180, 300, 350, 400, 450, 600, 700, 720, 750, 800, 900, 1500, 2000, 3000, 5000, 10000, 20000];
-    return [];
 }
 
 /**
@@ -96,10 +84,15 @@ function gen_time_split(array $p): string {
 
 /** Number pages that exist (linked + in the sitemap) for a pair. Other numbers still work but are noindex. */
 function gen_value_pages_for(string $from, string $to): array {
-    if (gen_is_promoted_pair($from, $to)) return array_merge(gen_index_values(), gen_big_values($from, $to));
-    // Other pairs Google already shows: the everyday values stay indexed.
-    require_once __DIR__ . '/gsc_pairs.php';
-    return isset(gen_gsc_pairs()['common'][$from . '>' . $to]) ? gen_common_values() : [];
+    static $kept = null;
+    if ($kept === null) {   // single pages from includes/gsc_pairs.php, by pair
+        $kept = [];
+        foreach (array_keys(gen_gsc_pairs()['keep']) as $s) if ($p = gen_parse_slug($s)) $kept[$p['from'] . '>' . $p['to']][] = $p['value'] + 0;
+    }
+    $key = $from . '>' . $to;
+    $v = gen_is_promoted_pair($from, $to) ? gen_index_values() : (isset(gen_gsc_pairs()['common'][$key]) ? gen_common_values() : []);
+    foreach ($kept[$key] ?? [] as $x) if (!in_array($x, $v)) $v[] = $x;
+    return $v;
 }
 
 /**
