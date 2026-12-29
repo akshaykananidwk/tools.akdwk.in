@@ -68,10 +68,6 @@ $popular = [
     ['/tool/govt-job-age-limit-calculator', 'user-check', 'Age for Govt Jobs', 'UPSC, GPSC, SSC'],
     ['/tool/internet-speed-test', 'gauge', 'Speed Test', 'Check your net speed'],
     ['/tool/income-tax-calculator', 'landmark', 'Income Tax 2026-27', 'New vs old regime'],
-    ['/tool/savings-challenge-calculator', 'piggy-bank', '52 Week Savings', 'Total in rupees + chart'],
-    ['/tool/gujarati-hindi-number-converter', 'languages', 'Gujarati Numbers', '1 to 100 chart'],
-    ['/tool/fuel-amount-for-litres-calculator', 'banknote', 'Petrol Amount', 'Litres to rupees'],
-    ['/tool/percentile-to-rank-calculator', 'trophy', 'Percentile to Rank', 'JEE and NEET'],
     ['/tool/image-to-text-converter', 'scan-text', 'Image to Text', 'Gujarati, Hindi, English'],
 ];
 ?>

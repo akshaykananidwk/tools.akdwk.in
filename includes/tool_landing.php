@@ -156,9 +156,7 @@ function kt_tool_landing(string $slug): ?array {
     ];
     if (isset($L[$slug])) return $L[$slug];
     require_once __DIR__ . '/tool_landing_cctv.php';
-    if ($g = kt_tool_landing_cctv($slug)) return $g;
-    require_once __DIR__ . '/tool_landing_search.php';
-    return kt_tool_landing_search($slug);
+    return kt_tool_landing_cctv($slug);
 }
 
 /** Print the long guide under a tool. */

@@ -55,9 +55,9 @@ function kt_public_cache(): void {
 /* ── When the words or answers on the pages last changed (sitemap lastmod) ──
    Change a date only when the content changes. File times are not used: every site update resets them,
    and Google stops trusting a lastmod that moves without a real change. */
-const KT_TOOLS_UPDATED   = '2026-12-27';
-const KT_CONVERT_UPDATED = '2026-12-27';
-const KT_PAGES_UPDATED   = '2026-12-27';
+const KT_TOOLS_UPDATED   = '2026-12-26';
+const KT_CONVERT_UPDATED = '2026-12-26';
+const KT_PAGES_UPDATED   = '2026-12-26';
 
 /* ── The business (AK Computer) behind the website (Krishna Tools) ── */
 /** The shop's name. "Krishna Tools" is the website, so a shop name set to the site name is not used as the business. */
