@@ -38,6 +38,8 @@ ErrorDocument 404 /404.php
   RewriteRule ^([a-f0-9]{32})\.txt$ indexnow-key.php?k=$1 [L]
   # Embeddable tools for other websites (iframe).
   RewriteRule ^embed/([a-z0-9-]+)/?$ embed.php?slug=$1 [L,QSA]
+  # New name for Search Console; /sitemap.xml keeps working.
+  RewriteRule ^krishna-tools-sitemap\.xml$ sitemap.php [L]
   RewriteRule ^sitemap\.xml$ sitemap.php [L]
   RewriteRule ^sitemap-main\.xml$ sitemap-main.php [L]
   RewriteRule ^sitemap-convert\.xml$ sitemap-convert.php [L,QSA]
