@@ -121,6 +121,8 @@ function render_tool_page(string $slug): void {
     $en = current_lang() === 'en';
     $kw = kt_tool_keywords($tool);
     $page_title = kt_seo_title($tool);
+    require_once __DIR__ . '/tools_hold.php';
+    if (kt_tool_on_hold($slug)) $page_robots = 'noindex, follow';
     $page_desc  = kt_seo_desc($tool);
     $page_canonical = SITE_URL . '/tool/' . $tool['slug'];
     $page_keywords = implode(', ', $kw);

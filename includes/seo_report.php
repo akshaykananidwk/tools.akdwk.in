@@ -21,7 +21,8 @@ function kt_seo_urls(bool $withConverters = true): array {
     foreach (kt_categories() as $c) $urls[] = $base . '/category/' . $c['slug'];
     $disabled = [];
     try { foreach (all("SELECT slug FROM " . tbl('tools') . " WHERE is_active = 0") as $r) $disabled[$r['slug']] = true; } catch (Throwable $e) {}
-    foreach (kt_tools() as $t) if (!isset($disabled[$t['slug']])) $urls[] = $base . '/tool/' . $t['slug'];
+    require_once __DIR__ . '/tools_hold.php';
+    foreach (kt_tools() as $t) if (!isset($disabled[$t['slug']]) && !kt_tool_on_hold($t['slug'])) $urls[] = $base . '/tool/' . $t['slug'];
     require_once __DIR__ . '/blog_articles.php';
     foreach (array_keys(kt_blog_articles()) as $bs) $urls[] = $base . '/blog/' . $bs;
     try { foreach (all("SELECT slug, content_en FROM " . tbl('blog_posts') . " WHERE is_published = 1") as $p) if (str_word_count(strip_tags((string) $p['content_en'])) >= 300) $urls[] = $base . '/blog/' . $p['slug']; } catch (Throwable $e) {}

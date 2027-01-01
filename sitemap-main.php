@@ -41,8 +41,9 @@ if ($part === '' || $part === 'pages') {
     } catch (Throwable $e) { /* DB not ready — skip blog URLs */ }
 }
 if ($part === '' || $part === 'tools') {
+    require_once __DIR__ . '/includes/tools_hold.php';
     foreach (kt_tools() as $t) {
-        if (isset($disabled[$t['slug']]) || ($onlyCat !== '' && $t['cat'] !== $onlyCat)) continue;
+        if (isset($disabled[$t['slug']]) || kt_tool_on_hold($t['slug']) || ($onlyCat !== '' && $t['cat'] !== $onlyCat)) continue;
         // Tools of a festival that is coming up: their title changed when the promotion started, and they matter most now.
         if ($ss = kt_season_for($t['slug'])) { $urls[] = [$base . '/tool/' . $t['slug'], max($toolMod, min($ss['start'], date('Y-m-d'))), 'daily', '0.9']; continue; }
         $urls[] = [$base . '/tool/' . $t['slug'], $toolMod, 'weekly', '0.7'];
